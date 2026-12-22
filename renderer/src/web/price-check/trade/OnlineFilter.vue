@@ -2,7 +2,7 @@
   <ui-popover
     :delay="[80, null]"
     placement="bottom-start"
-    boundary="#price-window"
+    boundary="#price-card"
   >
     <template #target>
       <button

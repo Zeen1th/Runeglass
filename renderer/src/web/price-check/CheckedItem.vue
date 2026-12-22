@@ -11,6 +11,11 @@
       @add="addToTotal"
       @search="runSearch"
     />
+    <price-graph
+      v-if="week"
+      :history="week.history"
+      :currency="week.currency"
+    />
     <card-row
       v-if="hasStats"
       :open="pane === 'stats'"
@@ -54,7 +59,11 @@
     </card-row>
     <div v-show="pane === 'offers'" :class="$style.pane">
       <template v-if="!hasStats">
-        <filter-name :filters="itemFilters" :item="item" />
+        <filter-name
+          v-if="!item.stackSize"
+          :filters="itemFilters"
+          :item="item"
+        />
         <filters-block
           ref="filtersComponent"
           :filters="itemFilters"
@@ -66,8 +75,15 @@
         />
       </template>
       <price-trend :item="item" :filters="itemFilters" />
+      <div
+        v-if="wait !== null && summary.state !== 'loading'"
+        class="py-2 text-gray-500"
+      >
+        {{ t("price_card.limit", [wait]) }}
+      </div>
       <trade-listing
         v-if="tradeAPI === 'trade' && doSearch"
+        v-show="wait === null"
         ref="tradeService"
         :filters="itemFilters"
         :stats="itemStats"
@@ -77,6 +93,7 @@
       />
       <trade-bulk
         v-if="tradeAPI === 'bulk' && doSearch"
+        v-show="wait === null"
         ref="tradeService"
         :filters="itemFilters"
         :item="item"
@@ -129,12 +146,19 @@ import { PriceCheckWidget } from "../overlay/interfaces";
 import { useLeagues } from "@/web/background/Leagues";
 import ItemCheckLinks from "../item-check/ItemCheckLinks.vue";
 import { usePoeninja } from "../background/Prices";
-import { getDetailsId, isValuableBasetype } from "./trends/getDetailsId";
+import {
+  getCurrencyDetailsId,
+  getDetailsId,
+  isValuableBasetype,
+} from "./trends/getDetailsId";
+import type { DisplayValue } from "../runeglass/pricing";
 import CardRow from "../runeglass/card/CardRow.vue";
 import MoneyText from "../runeglass/card/MoneyText.vue";
+import PriceGraph from "../runeglass/card/PriceGraph.vue";
 import PriceHead from "../runeglass/card/PriceHead.vue";
 import TotalStrip from "../runeglass/card/TotalStrip.vue";
 import { itemLook } from "../runeglass/card/item-look";
+import { priceHistory } from "../runeglass/card/history";
 import { summarize, waitTime, type OfferList } from "../runeglass/card/offers";
 import { runningTotal } from "../runeglass/card/total";
 import { useMoney } from "../runeglass/card/useMoney";
@@ -152,6 +176,7 @@ export default defineComponent({
     ItemCheckLinks,
     CardRow,
     MoneyText,
+    PriceGraph,
     PriceHead,
     TotalStrip,
   },
@@ -193,10 +218,41 @@ export default defineComponent({
     const edited = ref(false);
 
     /** divines for one, unless the market only knows the plain base of this item */
-    const marketPrice = computed(() => {
+    const market = computed(() => {
       const query = getDetailsId(props.item);
       if (!query || isValuableBasetype(props.item)) return null;
-      return findPriceByQuery(query)?.primaryValue ?? null;
+      return findPriceByQuery(query);
+    });
+    const marketPrice = computed(() => market.value?.primaryValue ?? null);
+    /** The last days in the currency the price is shown in. */
+    type Shown = DisplayValue["currency"];
+    const week = computed(() => {
+      if (!market.value?.sparkline?.data) return null;
+      const { primaryValue: now, sparkline } = market.value;
+      const { refName } = props.item.info;
+      const own = {
+        now,
+        // The market lists the divine's own week in chaos, all others in divines.
+        changes:
+          refName === "Divine Orb"
+            ? sparkline.data.map((change) => (change === null ? null : 0))
+            : sparkline.data,
+      };
+      const core = findPriceByQuery(getCurrencyDetailsId(money.currency.value));
+      // A currency counted in itself never moves.
+      const inCore =
+        core?.sparkline?.data &&
+        refName !== core.name &&
+        (refName === "Divine Orb" || money.show(now).currency !== "div");
+      const history = inCore
+        ? priceHistory(own, {
+            now: core.primaryValue,
+            changes: core.sparkline.data,
+          })
+        : null;
+      if (history) return { history, currency: money.currency.value as Shown };
+      const inDivines = priceHistory(own);
+      return inDivines && { history: inDivines, currency: "div" as Shown };
     });
     const selectedStats = computed(
       () => itemStats.value.filter((stat) => !stat.disabled).length,
@@ -248,18 +304,12 @@ export default defineComponent({
         ) {
           doSearch.value = false;
         } else {
-          // A market price answers at once and leaves the trade site alone.
-          doSearch.value =
-            !needsStats.value &&
-            (marketPrice.value === null || item.rarity === ItemRarity.Unique);
+          doSearch.value = !needsStats.value;
         }
         offerList.value = null;
         searchFailed.value = false;
         edited.value = false;
-        pane.value =
-          itemStats.value.length && (needsStats.value || props.advancedCheck)
-            ? "stats"
-            : null;
+        pane.value = needsStats.value ? "stats" : "offers";
 
         tradeAPI.value = apiToSatisfySearch(
           props.item,
@@ -442,6 +492,7 @@ export default defineComponent({
       tradeService,
       filtersComponent,
       look,
+      week,
       count,
       summary,
       pane,

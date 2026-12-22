@@ -90,7 +90,7 @@
             tag-name="div"
             class="flex"
             placement="right-start"
-            boundary="#price-window"
+            boundary="#price-card"
           >
             <template #target>
               <span class="cursor-pointer text-xs leading-none text-gray-600">

@@ -19,7 +19,16 @@ usual price, then the best one.
 ## Price check
 
 Ctrl + D over an item shows a small card beside it: its picture, name and one price. `~` marks an
-estimate, the middle of the ten cheapest offers. Click the stats or offers row for the details.
+estimate, the middle of the ten cheapest offers. The offers are open below it; click the stats row to
+change what is searched for.
+
+The graph shows the last seven days and whether the price went up or down, in the currency the price is
+shown in. Point at it to read a day. Rares have none, since no two are alike.
+
+Drag the card by its picture or name to move it. It stays there for later items on that side of the
+screen. Double-click the same spot to put it back beside the item.
+
+The league follows the newest one. A league picked by hand stays until the next one starts.
 
 **+** adds the item to a running total at the bottom of the card. It stays while you check other
 items. Click a picture in it to take that item out.

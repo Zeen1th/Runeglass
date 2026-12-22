@@ -310,6 +310,14 @@
     "loading": "Getting the price",
     "waiting": "Waiting for the trade site",
     "limit": "Trade site limit, {0} s",
+    "up": "Up {0}%",
+    "down": "Down {0}%",
+    "steady": "Steady",
+    "last_days": "last {0} days",
+    "now": "now",
+    "yesterday": "1 day ago",
+    "traded": "Traded",
+    "days_ago": "{0} days ago",
     "more_settings": "More price check settings"
   },
   "panel_prices": {

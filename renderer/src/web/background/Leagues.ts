@@ -2,6 +2,7 @@ import { computed, shallowRef, readonly } from "vue";
 import { createGlobalState } from "@vueuse/core";
 import { AppConfig, poeWebApi } from "@/web/Config";
 import { Host } from "./IPC";
+import { followLeague } from "@/web/runeglass/league";
 
 // pc-ggg, pc-garena
 // const PERMANENT_SC = ['Standard', '標準模式']
@@ -59,18 +60,13 @@ export const useLeagues = createGlobalState(() => {
         return { id: league.id, isPopular: true, text: league.text };
       });
 
-      const leagueIsAlive = tradeLeagues.value.some(
-        (league) => league.id === selectedId.value,
+      const followed = followLeague(
+        tradeLeagues.value.map((league) => league.id),
+        AppConfig().leagueId,
+        AppConfig().newestLeague,
       );
-      if (!leagueIsAlive && !isPrivateLeague(selectedId.value ?? "")) {
-        if (tradeLeagues.value.length > 2) {
-          const TMP_CHALLENGE = 2;
-          selectedId.value = tradeLeagues.value[TMP_CHALLENGE].id;
-        } else {
-          const STANDARD = 0;
-          selectedId.value = tradeLeagues.value[STANDARD].id;
-        }
-      }
+      AppConfig().leagueId = followed.league;
+      AppConfig().newestLeague = followed.newest;
     } catch (e) {
       error.value = (e as Error).message;
     } finally {

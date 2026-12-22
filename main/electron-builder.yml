@@ -4,6 +4,8 @@ productName: "Runeglass"
 copyright: "Copyright © 2026 Basil Alrashedi. Based on Exiled Exchange 2 and Awakened PoE Trade (MIT)."
 directories:
   buildResources: "build/icons"
+  # One folder per version, so a build never fights a copy that is still running.
+  output: "dist/v${version}"
 extraResources:
   - from: "../reader/target/release/runeglass-reader.exe"
     to: "runeglass-reader.exe"

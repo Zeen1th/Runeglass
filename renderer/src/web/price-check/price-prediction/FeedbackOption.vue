@@ -3,7 +3,7 @@
     tag-name="div"
     trigger="click"
     placement="bottom"
-    boundary="#price-window"
+    boundary="#price-card"
   >
     <template #target>
       <button

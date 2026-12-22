@@ -1,5 +1,5 @@
 <template>
-  <div :class="$style.head">
+  <div :class="$style.head" data-card-handle>
     <div :class="$style.slot"><img :src="icon" alt="" /></div>
     <div :class="$style.body">
       <div :class="[$style.name, $style[tone]]" :title="name">{{ name }}</div>

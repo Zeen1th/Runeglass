@@ -1,11 +1,6 @@
 <template>
   <div v-if="!error" class="layout-column min-h-0" style="height: auto">
-    <div class="mb-2 flex pl-2">
-      <div class="mr-2 flex items-baseline text-gray-500">
-        <span class="mr-1">{{ t(":matched") }}</span>
-        <span v-if="!list" class="text-gray-600">...</span>
-        <span v-else>{{ list.total }}{{ list.inexact ? "+" : "" }}</span>
-      </div>
+    <div class="mb-2 flex items-center" style="min-height: 1.5rem">
       <online-filter v-if="list" :filters="filters" api="trade" />
       <div class="flex-1"></div>
       <trade-links v-if="list" :get-link="makeTradeLink" />

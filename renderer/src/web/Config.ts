@@ -134,6 +134,8 @@ export enum TipsFrequency {
 export interface Config {
   configVersion: number;
   leagueId?: string;
+  /** Newest league seen so far, to notice when another one starts. */
+  newestLeague?: string;
   overlayKey: string;
   overlayBackground: string;
   overlayBackgroundClose: boolean;

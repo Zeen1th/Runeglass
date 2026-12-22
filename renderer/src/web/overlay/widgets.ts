@@ -36,6 +36,8 @@ export interface WidgetMenu extends Widget {
 }
 
 export interface PriceCheckWidget extends Widget {
+  /** Where the card was dragged to when checking items on each side. */
+  cardPlace?: Partial<Record<"stash" | "inventory", { x: number; y: number }>>;
   hotkey: string | null;
   hotkeyHold: string;
   hotkeyLocked: string | null;

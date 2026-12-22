@@ -2,15 +2,13 @@
   <div v-if="!error" class="layout-column min-h-0" style="height: auto">
     <!-- @TODO: fix "Matched" text jumping (min-height: 22px) -->
     <div
-      class="mb-2 flex items-baseline justify-between pl-2"
+      class="mb-2 flex items-center justify-between pl-2"
       style="min-height: 1.375rem"
     >
       <div class="flex items-center text-gray-500">
-        <span class="mr-1">{{ t(":matched") }}</span>
-        <span v-if="!result" class="text-gray-600">...</span>
-        <div v-else class="flex items-center">
+        <div v-if="result" class="flex flex-wrap items-center gap-y-1">
           <button
-            class="btn mr-1 flex items-center"
+            class="btn mr-1 flex shrink-0 items-center"
             :style="{
               background:
                 selectedCurr !== 'xchgExalted' ? 'transparent' : undefined,
@@ -21,7 +19,7 @@
             <span>{{ result.xchgExalted.listed.value?.total ?? "?" }}</span>
           </button>
           <button
-            class="btn mr-1 flex items-center"
+            class="btn mr-1 flex shrink-0 items-center"
             :style="{
               background:
                 selectedCurr !== 'xchgChaos' ? 'transparent' : undefined,
@@ -32,7 +30,7 @@
             <span>{{ result.xchgChaos.listed.value?.total ?? "?" }}</span>
           </button>
           <button
-            class="btn mr-1 flex items-center"
+            class="btn mr-1 flex shrink-0 items-center"
             :style="{
               background:
                 selectedCurr !== 'xchgStable' ? 'transparent' : undefined,

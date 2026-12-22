@@ -24,9 +24,21 @@
         style="z-index: -1"
       />
       <div
+        id="price-card"
         ref="cardEl"
-        :class="[$style.card, $style[clickPosition]]"
-        :style="{ top: `${cardTop}px` }"
+        :class="[
+          $style.card,
+          $style[closeSide],
+          placed ? $style.placed : $style[clickPosition],
+          dragging && $style.dragging,
+        ]"
+        :style="
+          placed
+            ? { left: `${placed.x}px`, top: `${placed.y}px` }
+            : { top: `${cardTop}px` }
+        "
+        @pointerdown="pickUp"
+        @dblclick="resetPlace"
       >
         <button
           v-if="advancedCheck"
@@ -39,7 +51,7 @@
         </button>
         <background-info />
         <template v-if="item?.isErr()">
-          <ui-error-box class="m-4">
+          <ui-error-box class="m-4" data-card-handle>
             <template #name>{{ t(item.error.name) }}</template>
             <template #actions
               ><reload-trade-data
@@ -136,6 +148,7 @@ import {
   WidgetSpec,
 } from "../overlay/interfaces";
 import { loadUltraLateItems } from "@/assets/data";
+import { clampToScreen, useCardDrag } from "../runeglass/card/drag";
 import ReloadTradeData from "./fallback/ReloadTradeData.vue";
 
 type ParseError = {
@@ -229,6 +242,7 @@ export default defineComponent({
       if (e.target !== "price-check") return;
       performance.mark("price-check-event");
 
+      hovering.value = e.focusOverlay ? null : e.position;
       if (Host.isElectron && !e.focusOverlay) {
         // everything in CSS pixels
         const width = 28.75 * AppConfig().fontSize;
@@ -314,6 +328,7 @@ export default defineComponent({
       () => props.config.wmWants,
       (state) => {
         if (state === "hide") {
+          hovering.value = null;
           closeBrowser();
         }
       },
@@ -375,6 +390,67 @@ export default defineComponent({
       return Math.max(rem, Math.min(level, lowest));
     });
 
+    const place = computed({
+      get: () =>
+        isBrowserShown.value
+          ? undefined
+          : props.config.cardPlace?.[clickPosition.value],
+      set(at) {
+        props.config.cardPlace = {
+          ...props.config.cardPlace,
+          [clickPosition.value]: at,
+        };
+      },
+    });
+    const drag = useCardDrag(cardEl, place);
+    /** Where the card was dragged to, for this side of the screen. */
+    const placed = computed(
+      () =>
+        drag.position.value &&
+        clampToScreen(
+          drag.position.value,
+          { width: 21 * AppConfig().fontSize, height: cardHeight.value },
+          wm.size.value,
+        ),
+    );
+    /** The close button goes on the side with room for it. */
+    const closeSide = computed(() => {
+      const onRight = placed.value
+        ? placed.value.x > wm.size.value.width / 2
+        : clickPosition.value === "inventory";
+      return onRight ? "closeLeft" : "closeRight";
+    });
+
+    /** Item position while the card only stays open near the mouse, before a click pins it. */
+    const hovering = shallowRef<{ x: number; y: number } | null>(null);
+    function pickUp(e: PointerEvent) {
+      hovering.value = null;
+      drag.down(e);
+    }
+    watch(
+      () => [hovering.value, placed.value, cardHeight.value] as const,
+      ([from, at, height]) => {
+        // The mouse has to be able to reach a card that was moved elsewhere.
+        if (!from || !at || !height || !Host.isElectron) return;
+        const gap = 8;
+        MainProcess.sendEvent({
+          name: "OVERLAY->MAIN::track-area",
+          payload: {
+            holdKey: props.config.hotkeyHold,
+            closeThreshold: 2.5 * AppConfig().fontSize,
+            from,
+            area: {
+              x: window.screenX + at.x - gap,
+              y: window.screenY + at.y - gap,
+              width: 21 * AppConfig().fontSize + 2 * gap,
+              height: height + 2 * gap,
+            },
+            dpr: window.devicePixelRatio,
+          },
+        });
+      },
+    );
+
     const iframeEl = shallowRef<HTMLIFrameElement | null>(null);
 
     function showBrowser(url: string) {
@@ -400,6 +476,11 @@ export default defineComponent({
       closePriceCheck,
       cardEl,
       cardTop,
+      placed,
+      closeSide,
+      dragging: drag.dragging,
+      pickUp,
+      resetPlace: drag.reset,
       showRelated: computed(() => Boolean(AppConfig().extraTools)),
       showCheckPos,
       checkPosition,
@@ -438,6 +519,20 @@ export default defineComponent({
   left: 0.5rem;
 }
 
+.placed {
+  position: fixed;
+}
+
+.card [data-card-handle] {
+  cursor: grab;
+  user-select: none;
+}
+
+.dragging,
+.dragging [data-card-handle] {
+  cursor: grabbing;
+}
+
 .close {
   position: absolute;
   top: -1px;
@@ -453,11 +548,11 @@ export default defineComponent({
   }
 }
 
-.inventory .close {
+.closeLeft .close {
   right: calc(100% + 0.25rem);
 }
 
-.stash .close {
+.closeRight .close {
   left: calc(100% + 0.25rem);
 }
 </style>
