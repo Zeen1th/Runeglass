@@ -174,6 +174,15 @@ export class Shortcuts {
             );
           }
 
+          // Must stay above the key releases below: this action sends the game no input at all.
+          if (entry.action.type === "panel-scan") {
+            this.server.sendEventTo("broadcast", {
+              name: "MAIN->CLIENT::widget-action",
+              payload: { target: "panel-scan" },
+            });
+            return;
+          }
+
           if (entry.keepModKeys) {
             const nonModKey = entry.shortcut
               .split(" + ")

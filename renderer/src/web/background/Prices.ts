@@ -148,6 +148,8 @@ export const usePoeninja = createGlobalState(() => {
   );
 
   const isLoading = shallowRef(false);
+  /** Unprocessed prices for the panel reader, with the league they belong to. */
+  const feed = shallowRef<{ league: string; blob: string }>();
   let PRICES_DB: PriceDatabase = [];
   let lastUpdateTime = 0;
   let downloadController: AbortController | undefined;
@@ -207,6 +209,7 @@ export const usePoeninja = createGlobalState(() => {
       const ninjaXchg = parseXchg(jsonBlob);
 
       PRICES_DB = splitJsonBlob(jsonBlob, ninjaSchema);
+      if (response.ok) feed.value = { league: league.id, blob: jsonBlob };
 
       // TODO: update to search for requested currency instead of divine
       const divineRates = ninjaXchg.rates;
@@ -454,6 +457,7 @@ export const usePoeninja = createGlobalState(() => {
   return {
     xchgRate: readonly(xchgRate),
     xchgRateCurrency: readonly(selectedCoreCurrency),
+    feed: readonly(feed),
     findPriceByQuery,
     autoCurrency,
     queuePricesFetch,

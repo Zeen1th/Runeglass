@@ -45,6 +45,9 @@ export interface ShortcutAction {
         send: boolean;
       }
     | {
+        type: "panel-scan";
+      }
+    | {
         type: "test-only";
       };
 }
@@ -95,7 +98,8 @@ export type IpcEvent =
   | IpcConfigChanged
   | IpcUserAction
   | IpcWriteToFile
-  | IpcReparseLog;
+  | IpcReparseLog
+  | IpcPanelEvent;
 
 export type IpcEventPayload<
   Name extends IpcEvent["name"],
@@ -200,6 +204,44 @@ type IpcOcrText = Event<
     paragraphs: string[];
   }
 >;
+
+export interface PanelLine {
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface PanelRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export type PanelErrorCode = "timeout" | "missing" | "no-english" | "failed";
+
+/** Reading rewards from the screen. Every scan has an id so late answers can be told apart. */
+type IpcPanelEvent =
+  | Event<"CLIENT->MAIN::panel-capture", { scanId: number }>
+  | Event<
+      "CLIENT->MAIN::panel-reread",
+      { scanId: number; rect: PanelRect; scale: number }
+    >
+  | Event<"CLIENT->MAIN::panel-watch", { active: boolean }>
+  | Event<"CLIENT->MAIN::panel-market-load">
+  | Event<"CLIENT->MAIN::panel-market-save", { contents: string }>
+  | Event<
+      "MAIN->CLIENT::panel-lines",
+      { scanId: number; width: number; height: number; lines: PanelLine[] }
+    >
+  | Event<
+      "MAIN->CLIENT::panel-error",
+      { scanId: number; code: PanelErrorCode }
+    >
+  | Event<"MAIN->CLIENT::panel-dismiss">
+  | Event<"MAIN->CLIENT::panel-market", { contents: string | null }>;
 
 type IpcGameLog = Event<
   "MAIN->CLIENT::game-log",

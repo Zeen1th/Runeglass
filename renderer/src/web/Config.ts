@@ -8,6 +8,11 @@ import type { ItemCheckWidget } from "./item-check/widget";
 import type { ItemSearchWidget } from "./item-search/widget";
 import { registry as widgetRegistry } from "./overlay/widget-registry.js";
 import { LibraryWidget } from "./library/widget";
+import {
+  ensurePanelPrices,
+  PANEL_PRICES,
+  type PanelPricesWidget,
+} from "./runeglass/widget";
 
 const _config = shallowRef<Config | null>(null);
 let _lastSavedConfig: Config | null = null;
@@ -85,7 +90,7 @@ export async function initConfig() {
     // )
   }
 
-  updateConfig(upgradeConfig(config));
+  updateConfig(ensurePanelPrices(upgradeConfig(config)));
 }
 
 export function poeWebApi() {
@@ -845,6 +850,11 @@ function getConfigForHost(): HostConfig {
             target: `stopwatch-reset:${widget.wmId}`,
           },
         });
+      }
+    } else if (widget.wmType === PANEL_PRICES) {
+      const { hotkey } = widget as PanelPricesWidget;
+      if (hotkey) {
+        actions.push({ shortcut: hotkey, action: { type: "panel-scan" } });
       }
     } else if (widget.wmType === "item-search") {
       const itemSearch = widget as ItemSearchWidget;

@@ -16,6 +16,8 @@ import { GameLogWatcher } from "./host-files/GameLogWatcher";
 import { HttpProxy } from "./proxy";
 import { installExtension, VUEJS_DEVTOOLS } from "electron-devtools-installer";
 import { FileWriter } from "./host-files/FileWriter";
+import { PanelScanner } from "./runeglass/PanelScanner";
+import { MarketStore } from "./runeglass/MarketStore";
 
 if (!app.requestSingleInstanceLock()) {
   app.exit();
@@ -101,6 +103,10 @@ let tray: AppTray;
           gameConfig,
           eventPipe,
         );
+        // eslint-disable-next-line no-new
+        new PanelScanner(eventPipe, logger, poeWindow);
+        // eslint-disable-next-line no-new
+        new MarketStore(eventPipe, logger);
         eventPipe.onEventAnyClient(
           "CLIENT->MAIN::update-host-config",
           (cfg) => {
