@@ -2,6 +2,7 @@ import type { ServerEvents } from "../server";
 import { app } from "electron";
 import fs from "fs/promises";
 import path from "path";
+import { importSettings } from "../runeglass/importSettings";
 
 export class ConfigStore {
   private isTmpFile = false;
@@ -23,6 +24,15 @@ export class ConfigStore {
 
   async load(): Promise<string | null> {
     let contents: string | null = null;
+    await importSettings(
+      this.cfgPath,
+      path.join(
+        app.getPath("appData"),
+        "exiled-exchange-2",
+        "apt-data",
+        "config.json",
+      ),
+    );
     try {
       contents = await fs.readFile(this.cfgPath, "utf8");
     } catch {}

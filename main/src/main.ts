@@ -1,6 +1,6 @@
 "use strict";
 
-import { app, systemPreferences } from "electron";
+import { app, dialog, systemPreferences } from "electron";
 import { uIOhook } from "uiohook-napi";
 import os from "node:os";
 import { startServer, eventPipe, server } from "./server";
@@ -18,6 +18,7 @@ import { installExtension, VUEJS_DEVTOOLS } from "electron-devtools-installer";
 import { FileWriter } from "./host-files/FileWriter";
 import { PanelScanner } from "./runeglass/PanelScanner";
 import { MarketStore } from "./runeglass/MarketStore";
+import { isEe2Running } from "./runeglass/importSettings";
 
 if (!app.requestSingleInstanceLock()) {
   app.exit();
@@ -67,9 +68,19 @@ let tray: AppTray;
   app.on("ready", async () => {
     tray = new AppTray(eventPipe);
     const logger = new Logger(eventPipe);
+    isEe2Running().then((running) => {
+      if (!running) return;
+      dialog.showMessageBox({
+        type: "warning",
+        title: "Runeglass",
+        message: "Exiled Exchange 2 is also running",
+        detail:
+          "Both apps use the same hotkeys. Close Exiled Exchange 2 from its tray icon so only Runeglass responds.",
+      });
+    });
     const gameConfig = new GameConfig(eventPipe, logger);
     const poeWindow = new GameWindow();
-    const appUpdater = new AppUpdater(eventPipe);
+    const appUpdater = new AppUpdater();
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const _httpProxy = new HttpProxy(server, logger);
     const fileWriter = new FileWriter(eventPipe, logger);
@@ -125,7 +136,6 @@ let tray: AppTray;
             shortcuts.updateDelay(cfg.initialDelay);
             gameLogWatcher.restart(cfg.clientLog ?? "", cfg.readClientLog);
             gameConfig.readConfig(cfg.gameConfig ?? "");
-            appUpdater.checkAtStartup();
             tray.overlayKey = cfg.overlayKey;
             fileWriter.restart(cfg.libraryAlpha, cfg.libraryOutputPath);
           },

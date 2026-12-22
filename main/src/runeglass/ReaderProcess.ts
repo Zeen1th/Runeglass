@@ -48,15 +48,15 @@ export class ReaderProcess {
     this.start();
   }
 
-  read(
+  async read(
     frame: { width: number; height: number; data: Uint8Array },
     scale: number,
   ): Promise<PanelLine[]> {
     const { width, height, data } = frame;
     if (data.byteLength !== width * height * 4) {
-      return Promise.reject(new ReaderError("failed", "unexpected frame size"));
+      return await Promise.reject(new ReaderError("failed", "unexpected frame size"));
     }
-    return this.ask(
+    return await this.ask(
       OP_FRAME,
       [width, height, 0, 0, width, height, scale],
       data,
@@ -64,8 +64,8 @@ export class ReaderProcess {
   }
 
   /** Reads part of the last frame again. */
-  reread({ x, y, w, h }: PanelRect, scale: number): Promise<PanelLine[]> {
-    return this.ask(OP_REGION, [0, 0, x, y, w, h, scale]);
+  async reread({ x, y, w, h }: PanelRect, scale: number): Promise<PanelLine[]> {
+    return await this.ask(OP_REGION, [0, 0, x, y, w, h, scale]);
   }
 
   dispose() {
@@ -73,14 +73,14 @@ export class ReaderProcess {
   }
 
   /** One request at a time: a new scan can start while a cancelled one is still being read. */
-  private ask(op: number, values: number[], data?: Uint8Array) {
-    const answer = this.queue.then(() => this.send(op, values, data));
+  private async ask(op: number, values: number[], data?: Uint8Array) {
+    const answer = this.queue.then(async () => await this.send(op, values, data));
     this.queue = answer.catch(() => {});
-    return answer;
+    return await answer;
   }
 
-  private send(op: number, values: number[], data?: Uint8Array) {
-    return new Promise<PanelLine[]>((resolve, reject) => {
+  private async send(op: number, values: number[], data?: Uint8Array) {
+    return await new Promise<PanelLine[]>((resolve, reject) => {
       const child = this.start();
       const id = ++this.lastId;
       this.pending = {
@@ -117,9 +117,9 @@ export class ReaderProcess {
     child.on("exit", (code) => {
       fail(new ReaderError("failed", `exited with ${code}`));
     });
-    child.stdin!.on("error", () => {});
-    child.stdout!.setEncoding("utf8");
-    child.stdout!.on("data", (chunk: string) => {
+    child.stdin.on("error", () => {});
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
       if (this.child === child) this.receive(chunk);
     });
     return child;

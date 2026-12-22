@@ -63,10 +63,10 @@ interface Reading {
 }
 
 const MESSAGES: Record<PanelErrorCode, ScanMessage> = {
-  missing: "missing",
+  "missing": "missing",
   "no-english": "no_english",
-  timeout: "failed",
-  failed: "failed",
+  "timeout": "failed",
+  "failed": "failed",
 };
 
 /**
@@ -74,7 +74,7 @@ const MESSAGES: Record<PanelErrorCode, ScanMessage> = {
  * size if a row is still unclear.
  */
 export function createScan(deps: ScanDeps) {
-  const view: ShallowRef<ScanView> = shallowRef({ kind: "hidden" });
+  const view = shallowRef({ kind: "hidden" }) as ShallowRef<ScanView>;
   let scanId = 0;
   let pass = 0;
   let rect: Rect | undefined;

@@ -291,6 +291,11 @@
     "toggle_key": "Start and Pause",
     "reset_key": "Reset"
   },
+  "about": {
+    "updates": "Updates are installed by hand. This app never replaces itself.",
+    "based_on": "Built on {0}, which is based on {1}. Prices come from {2}.",
+    "not_affiliated": "Not affiliated with or endorsed by Grinding Gear Games."
+  },
   "panel_prices": {
     "name": "Panel prices",
     "key": "Price the rewards on screen",
@@ -380,7 +385,7 @@
     "added_augments": "Added Augment Cost:"
   },
   "settings": {
-    "title": "Settings - Exiled Exchange 2",
+    "title": "Settings - Runeglass",
     "language": "Language",
     "private_league": "or Private League",
     "account_name": "Account name",

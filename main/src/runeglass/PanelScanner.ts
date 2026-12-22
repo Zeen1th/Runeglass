@@ -19,6 +19,7 @@ export class PanelScanner {
       ? path.join(process.resourcesPath, READER)
       : path.join(app.getAppPath(), "../reader/target/release", READER),
   );
+
   private watching = false;
 
   constructor(

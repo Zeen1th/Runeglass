@@ -63,7 +63,7 @@ describe("scan", () => {
 
   it("reads a third time only when a row is unclear, then keeps the ?", () => {
     const { deps, scan, answer } = setup();
-    const blurred = userPanel.lines.map((l, i) => (i === 3 ? { ...l, text: "Unxqxe Swxrd" } : l));
+    const blurred = (userPanel.lines as OcrLine[]).map((l, i) => (i === 3 ? { ...l, text: "Unxqxe Swxrd" } : l));
     scan.trigger();
     answer();
     answer(blurred);
