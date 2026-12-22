@@ -104,7 +104,8 @@ const { view, trigger, dismiss, onLines, onError } = createScan({
 
 const listeners = [
   Host.onEvent("MAIN->CLIENT::widget-action", ({ target }) => {
-    if (target !== "panel-scan") return;
+    // The app can also be open in a browser, where the labels would match nothing.
+    if (target !== "panel-scan" || !Host.isElectron) return;
     touch();
     trigger();
   }),
