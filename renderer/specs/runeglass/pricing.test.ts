@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import {
+  estimateUnique,
+  formatValue,
+  priceReward,
+  rankBest,
+} from "@/web/runeglass/pricing";
+import type {
+  MarketSnapshot,
+  PricedReward,
+  UniqueListing,
+} from "@/web/runeglass/types";
+
+const listing = (
+  name: string,
+  value: number,
+  listings: number,
+  extra: Partial<UniqueListing> = {},
+): UniqueListing => ({
+  name,
+  category: "[Spear]",
+  value,
+  listings,
+  corrupted: false,
+  ...extra,
+});
+const snapshot = (over: Partial<MarketSnapshot> = {}): MarketSnapshot => ({
+  league: "L",
+  fetchedAt: 0,
+  exaltedPerDivine: 300,
+  chaosPerDivine: 30,
+  prices: { "Chaos Orb": 1 / 30, "Divine Orb": 1 },
+  uniques: [],
+  ...over,
+});
+
+describe("estimateUnique", () => {
+  it("weighs common uniques more", () => {
+    const uniques = [
+      listing("Common", 0.01, 900),
+      listing("Middling", 1, 50),
+      listing("Rare", 9, 40),
+    ];
+    expect(estimateUnique("Spear", uniques)).toEqual({ typical: 0.01, best: 9 });
+  });
+
+  it("ignores corrupted copies and uses the cheapest version", () => {
+    const uniques = [
+      listing("A", 2, 20),
+      listing("A", 1, 20),
+      listing("A", 0.1, 500, { corrupted: true }),
+    ];
+    expect(estimateUnique("Spear", uniques)).toEqual({ typical: 1, best: 1 });
+  });
+
+  it("needs ten listings before calling something the best", () => {
+    const uniques = [listing("A", 1, 100), listing("Mispriced", 500, 9)];
+    expect(estimateUnique("Spear", uniques)).toEqual({ typical: 1, best: 1 });
+    expect(estimateUnique("Spear", [listing("A", 1, 3)])).toEqual({
+      typical: 1,
+      best: null,
+    });
+  });
+
+  it("only counts the right kind of item", () => {
+    const uniques = [
+      listing("One", 1, 50, { category: "[Sword|One Hand Sword]" }),
+      listing("Two", 2, 60, { category: "[Sword|Two Hand Sword]" }),
+      listing("Staff", 5, 50, { category: "[Quarterstaff]" }),
+    ];
+    expect(estimateUnique("Sword", uniques)).toEqual({ typical: 2, best: 2 });
+    expect(estimateUnique("Staff", uniques)).toBeNull();
+    expect(estimateUnique("Nonsense", uniques)).toBeNull();
+  });
+});
+
+describe("priceReward", () => {
+  it("multiplies by the quantity", () => {
+    expect(
+      priceReward({ kind: "item", name: "Divine Orb", quantity: 10 }, snapshot()),
+    ).toEqual({ state: "exact", value: 10 });
+  });
+
+  it("separates no price from not readable", () => {
+    const s = snapshot();
+    expect(priceReward({ kind: "unpriced", name: "Skyfall" }, s).state).toBe("no-price");
+    expect(
+      priceReward({ kind: "item", name: "Unlisted", quantity: 1 }, s).state,
+    ).toBe("no-price");
+    expect(priceReward({ kind: "unique", group: "Spear" }, s).state).toBe("no-price");
+    expect(
+      priceReward({ kind: "item", name: "Divine Orb", quantity: null }, s).state,
+    ).toBe("unreadable");
+    expect(priceReward({ kind: "unknown", text: "x" }, s).state).toBe("unreadable");
+  });
+
+  it("is not fooled by names every object has", () => {
+    expect(
+      priceReward({ kind: "item", name: "constructor", quantity: 1 }, snapshot()).state,
+    ).toBe("no-price");
+  });
+});
+
+describe("rankBest", () => {
+  const exact = (value: number): PricedReward => ({ state: "exact", value });
+  const estimate = (value: number, best: number): PricedReward => ({
+    state: "estimate",
+    value,
+    best,
+  });
+
+  it("ranks by typical value, never by the best case", () => {
+    expect(rankBest([estimate(0.1, 999), exact(2), exact(1)])).toBe(1);
+  });
+
+  it("needs two prices to compare", () => {
+    expect(rankBest([exact(2), { state: "no-price" }, { state: "unreadable" }])).toBeNull();
+    expect(rankBest([])).toBeNull();
+  });
+});
+
+describe("formatValue", () => {
+  it("uses the chosen currency and switches to divines like EE2", () => {
+    const s = snapshot();
+    expect(formatValue(8 / 300, s, "exalted")).toEqual({ amount: "8", currency: "exalted" });
+    expect(formatValue(8 / 30, s, "chaos")).toEqual({ amount: "8", currency: "chaos" });
+    expect(formatValue(7, s, "exalted")).toEqual({ amount: "7", currency: "div" });
+    expect(formatValue(1.02, s, "exalted")).toEqual({ amount: "1", currency: "div" });
+  });
+
+  it("does not round a small value to nothing", () => {
+    expect(formatValue(0.01 / 300, snapshot(), "exalted").amount).toBe("<0.1");
+  });
+});
