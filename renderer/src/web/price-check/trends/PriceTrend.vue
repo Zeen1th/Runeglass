@@ -90,9 +90,9 @@
                 stroke: {
                   curve: 'smooth',
                   width: 1,
-                  colors: ['#a0aec0' /* gray.500 */],
+                  colors: ['#a3967d' /* gray.500 */],
                 },
-                fill: { colors: ['#4a5568' /* gray.700 */], type: 'solid' },
+                fill: { colors: ['#3f3526' /* gray.700 */], type: 'solid' },
                 tooltip: { enabled: false },
                 plotOptions: { area: { fillTo: 'end' } },
                 yaxis: {

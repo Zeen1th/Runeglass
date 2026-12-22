@@ -1,69 +1,102 @@
 <template>
-  <div v-if="noUniqueSelection" class="layout-column min-h-0 p-4">
-    <filter-name :filters="itemFilters" :item="item" />
-    <!-- <price-prediction v-if="showPredictedPrice" class="mb-4" :item="item" /> -->
-    <!-- <price-trend v-else :item="item" :filters="itemFilters" /> -->
-    <price-trend :item="item" :filters="itemFilters" />
-    <filters-block
-      ref="filtersComponent"
-      :filters="itemFilters"
-      :stats="itemStats"
-      :item="item"
-      :presets="presets"
-      @preset="selectPreset"
-      @submit="doSearch = true"
+  <div v-if="noUniqueSelection" :class="$style.card">
+    <price-head
+      :icon="look.icon"
+      :name="look.name"
+      :tone="look.tone"
+      :count="count"
+      :summary="summary"
+      :wait="wait"
+      :is-divine="item.info.refName === 'Divine Orb'"
+      @add="addToTotal"
+      @search="runSearch"
     />
-    <trade-listing
-      v-if="tradeAPI === 'trade' && doSearch"
-      ref="tradeService"
-      :filters="itemFilters"
-      :stats="itemStats"
-      :item="item"
-    />
-    <trade-bulk
-      v-if="tradeAPI === 'bulk' && doSearch"
-      ref="tradeService"
-      :filters="itemFilters"
-      :item="item"
-    />
-    <div v-if="!doSearch" class="flex items-center justify-between">
-      <div class="flex w-40" @mouseenter="handleSearchMouseenter">
+    <card-row
+      v-if="hasStats"
+      :open="pane === 'stats'"
+      @toggle="pane = pane === 'stats' ? null : 'stats'"
+    >
+      {{ t("price_card.stats", [selectedStats, itemStats.length]) }}
+    </card-row>
+    <div v-if="hasStats" v-show="pane === 'stats'" :class="$style.pane">
+      <filter-name :filters="itemFilters" :item="item" />
+      <filters-block
+        ref="filtersComponent"
+        :filters="itemFilters"
+        :stats="itemStats"
+        :item="item"
+        :presets="presets"
+        @preset="selectPreset"
+        @submit="doSearch = true"
+      />
+      <div
+        v-if="!doSearch"
+        class="flex w-40"
+        @mouseenter="handleSearchMouseenter"
+      >
         <button class="btn" @click="doSearch = true" style="min-width: 5rem">
           {{ t("Search") }}
         </button>
       </div>
-      <div class="flex flex-row gap-1">
+    </div>
+    <card-row :open="pane === 'offers'" @toggle="toggleOffers">
+      <template v-if="offerList && offerList.offers.length">
+        <money-text
+          v-for="(offer, i) in offerList.offers.slice(0, 4)"
+          :key="i"
+          :value="money.showOffer(offer)"
+        />
+        <span class="ml-auto">{{
+          t("price_card.for_sale", [offerList.total])
+        }}</span>
+      </template>
+      <template v-else>{{ t("price_card.offers") }}</template>
+    </card-row>
+    <div v-show="pane === 'offers'" :class="$style.pane">
+      <template v-if="!hasStats">
+        <filter-name :filters="itemFilters" :item="item" />
+        <filters-block
+          ref="filtersComponent"
+          :filters="itemFilters"
+          :stats="itemStats"
+          :item="item"
+          :presets="presets"
+          @preset="selectPreset"
+          @submit="doSearch = true"
+        />
+      </template>
+      <price-trend :item="item" :filters="itemFilters" />
+      <trade-listing
+        v-if="tradeAPI === 'trade' && doSearch"
+        ref="tradeService"
+        :filters="itemFilters"
+        :stats="itemStats"
+        :item="item"
+        @offers="offerList = $event"
+        @failed="handleFailed"
+      />
+      <trade-bulk
+        v-if="tradeAPI === 'bulk' && doSearch"
+        ref="tradeService"
+        :filters="itemFilters"
+        :item="item"
+        @offers="offerList = $event"
+        @failed="handleFailed"
+      />
+      <div v-if="!doSearch" class="flex items-center justify-between">
+        <button class="btn" @click="doSearch = true" style="min-width: 5rem">
+          {{ t("Search") }}
+        </button>
         <trade-links v-if="tradeAPI === 'trade'" :get-link="makeTradeLink" />
       </div>
+      <item-check-links
+        v-if="showItemCheck"
+        class="mt-2"
+        :item="item"
+        :native="false"
+      />
     </div>
-    <stack-value :filters="itemFilters" :item="item" />
-    <div v-if="showSupportLinks" class="mt-auto border border-dashed p-2">
-      <!-- <div class="mb-1">
-        {{ t("Support development on") }}
-        <a
-          href="https://patreon.com/awakened_poe_trade"
-          class="inline-flex align-middle animate__animated animate__fadeInRight"
-          target="_blank"
-          ><img class="inline h-5" src="/images/Patreon.svg"
-        /></a>
-      </div> -->
-      <i18n-t keypath="app.thanks_3rd_party" tag="div">
-        <a
-          href="https://poe.ninja/support"
-          target="_blank"
-          class="rounded bg-gray-900 px-1"
-          >poe.ninja</a
-        >
-      </i18n-t>
-    </div>
-    <tip v-else-if="showTip" :selected="showTip" />
-
-    <item-check-links
-      v-if="showItemCheck"
-      class="mt-auto"
-      :item="item"
-      :native="false"
-    />
+    <total-strip />
   </div>
 </template>
 
@@ -73,12 +106,14 @@ import {
   PropType,
   watch,
   ref,
+  shallowRef,
   nextTick,
+  onUnmounted,
   computed,
   ComponentPublicInstance,
 } from "vue";
 import { useI18n } from "vue-i18n";
-import { ItemRarity, ItemCategory, ParsedItem } from "@/parser";
+import { ItemRarity, ParsedItem } from "@/parser";
 import TradeListing from "./trade/TradeListing.vue";
 import TradeBulk from "./trade/TradeBulk.vue";
 import TradeLinks from "./trade/TradeLinks.vue";
@@ -86,38 +121,39 @@ import { apiToSatisfySearch, getTradeEndpoint } from "./trade/common";
 import PriceTrend from "./trends/PriceTrend.vue";
 import FiltersBlock from "./filters/FiltersBlock.vue";
 import { createPresets } from "./filters/create-presets";
-import PricePrediction from "./price-prediction/PricePrediction.vue";
-import StackValue from "./stack-value/StackValue.vue";
 import FilterName from "./filters/FilterName.vue";
-import Tip from "../help/Tip.vue";
-import {
-  CATEGORY_TO_TRADE_ID,
-  createTradeRequest,
-} from "./trade/pathofexile-trade";
-import { AppConfig, TipsFrequency } from "@/web/Config";
+import { createTradeRequest } from "./trade/pathofexile-trade";
+import { AppConfig } from "@/web/Config";
 import { FilterPreset } from "./filters/interfaces";
 import { PriceCheckWidget } from "../overlay/interfaces";
 import { useLeagues } from "@/web/background/Leagues";
-import { randomTip, TIP_FREQUENCY_MAP } from "../help/tips";
 import ItemCheckLinks from "../item-check/ItemCheckLinks.vue";
-
-let _showSupportLinksCounter = 0;
-let _showTipCounter = 15;
+import { usePoeninja } from "../background/Prices";
+import { getDetailsId, isValuableBasetype } from "./trends/getDetailsId";
+import CardRow from "../runeglass/card/CardRow.vue";
+import MoneyText from "../runeglass/card/MoneyText.vue";
+import PriceHead from "../runeglass/card/PriceHead.vue";
+import TotalStrip from "../runeglass/card/TotalStrip.vue";
+import { itemLook } from "../runeglass/card/item-look";
+import { summarize, waitTime, type OfferList } from "../runeglass/card/offers";
+import { runningTotal } from "../runeglass/card/total";
+import { useMoney } from "../runeglass/card/useMoney";
 
 export default defineComponent({
   name: "CheckedItem",
   emits: ["item-editor-selection"],
   components: {
-    PricePrediction,
     TradeListing,
     TradeBulk,
     TradeLinks,
     PriceTrend,
     FiltersBlock,
     FilterName,
-    StackValue,
-    Tip,
     ItemCheckLinks,
+    CardRow,
+    MoneyText,
+    PriceHead,
+    TotalStrip,
   },
   props: {
     item: {
@@ -148,6 +184,32 @@ export default defineComponent({
     );
     const doSearch = ref(false);
     const tradeAPI = ref<"trade" | "bulk">("bulk");
+
+    const { findPriceByQuery, initialLoading } = usePoeninja();
+    const money = useMoney();
+    const pane = ref<"stats" | "offers" | null>(null);
+    const offerList = shallowRef<OfferList | null>(null);
+    const searchFailed = ref(false);
+    const edited = ref(false);
+
+    /** divines for one, unless the market only knows the plain base of this item */
+    const marketPrice = computed(() => {
+      const query = getDetailsId(props.item);
+      if (!query || isValuableBasetype(props.item)) return null;
+      return findPriceByQuery(query)?.primaryValue ?? null;
+    });
+    const selectedStats = computed(
+      () => itemStats.value.filter((stat) => !stat.disabled).length,
+    );
+    /** The cheapest item of this kind says nothing about one with its own stats. */
+    const needsStats = computed(
+      () =>
+        (props.item.rarity === ItemRarity.Rare ||
+          props.item.rarity === ItemRarity.Magic) &&
+        isValuableBasetype(props.item) &&
+        !props.item.isUnidentified &&
+        selectedStats.value === 0,
+    );
 
     // TradeListing.vue OR TradeBulk.vue
     const tradeService = ref<{ execSearch(): void } | null>(null);
@@ -186,16 +248,18 @@ export default defineComponent({
         ) {
           doSearch.value = false;
         } else {
-          doSearch.value = Boolean(
-            item.rarity === ItemRarity.Unique ||
-            item.category === ItemCategory.HeistBlueprint ||
-            item.category === ItemCategory.SanctumRelic ||
-            item.category === ItemCategory.Charm ||
-            !CATEGORY_TO_TRADE_ID.has(item.category!) ||
-            item.isUnidentified ||
-            item.isVeiled,
-          );
+          // A market price answers at once and leaves the trade site alone.
+          doSearch.value =
+            !needsStats.value &&
+            (marketPrice.value === null || item.rarity === ItemRarity.Unique);
         }
+        offerList.value = null;
+        searchFailed.value = false;
+        edited.value = false;
+        pane.value =
+          itemStats.value.length && (needsStats.value || props.advancedCheck)
+            ? "stats"
+            : null;
 
         tradeAPI.value = apiToSatisfySearch(
           props.item,
@@ -240,9 +304,13 @@ export default defineComponent({
         const cIntaracted = curr[1];
         const pIntaracted = prev[1];
 
+        if (cItem === pItem && cIntaracted === pIntaracted) {
+          edited.value = true;
+        }
         if (cItem === pItem && cIntaracted === true && pIntaracted === true) {
           // force user to press Search button on change
           doSearch.value = false;
+          offerList.value = null;
         }
       },
       { deep: true },
@@ -287,41 +355,73 @@ export default defineComponent({
       }
     }
 
-    const showSupportLinks = ref(false);
-    const showTip = ref(0);
-    watch(
-      () => [props.item, doSearch.value],
-      ([cItem, cInteracted], [pItem]) => {
-        if (
-          _showSupportLinksCounter >= 13 &&
-          (!cInteracted || tradeAPI.value === "bulk")
-        ) {
-          showSupportLinks.value = true;
-          _showSupportLinksCounter = 0;
-        } else {
-          showSupportLinks.value = false;
-          if (
-            AppConfig().tipsFrequency !== TipsFrequency.Never &&
-            (AppConfig().tipsFrequency === TipsFrequency.Always ||
-              _showTipCounter >=
-                TIP_FREQUENCY_MAP[AppConfig().tipsFrequency]) &&
-            !cInteracted
-          ) {
-            _showTipCounter = 0;
-            showTip.value = randomTip();
-          } else {
-            showTip.value = 0;
-            if (cItem !== pItem) {
-              _showTipCounter += 1;
-            }
-          }
+    const count = computed(() => {
+      const found = offerList.value;
+      const byMarket = marketPrice.value !== null && !edited.value;
+      // Trade listings are priced per listing, everything else per piece.
+      if (found && !found.perItem && !byMarket) return 1;
+      return itemFilters.value.stackSize
+        ? (props.item.stackSize?.value ?? 1)
+        : 1;
+    });
+    const summary = computed(() => {
+      const found = offerList.value;
+      return summarize({
+        market: marketPrice.value,
+        offers: found && found.offers,
+        count: count.value,
+        searching: doSearch.value && !searchFailed.value,
+        needsStats: needsStats.value,
+        edited: edited.value,
+        pricesLoading: initialLoading(),
+      });
+    });
+    const look = computed(() => itemLook(props.item));
 
-          if (cItem !== pItem) {
-            _showSupportLinksCounter += 1;
-          }
-        }
-      },
-    );
+    function addToTotal() {
+      if (summary.value.state !== "priced") return;
+      runningTotal.add({
+        name: look.value.name,
+        icon: look.value.icon,
+        count: count.value,
+        value: summary.value.total,
+        estimate: summary.value.estimate,
+      });
+    }
+
+    function runSearch() {
+      if (doSearch.value) tradeService.value?.execSearch();
+      else doSearch.value = true;
+    }
+
+    function toggleOffers() {
+      pane.value = pane.value === "offers" ? null : "offers";
+      if (pane.value === "offers") doSearch.value = true;
+    }
+
+    /** Seconds until the trade site allows the next search, which then starts by itself. */
+    const wait = ref<number | null>(null);
+    let countdown: ReturnType<typeof setInterval> | undefined;
+    function stopWaiting() {
+      clearInterval(countdown);
+      wait.value = null;
+    }
+    function handleFailed(error: string | null) {
+      stopWaiting();
+      wait.value = waitTime(error);
+      searchFailed.value = error !== null && wait.value === null;
+      // The list holds the reason and the way to try again.
+      if (searchFailed.value) pane.value = "offers";
+      if (wait.value === null) return;
+      countdown = setInterval(() => {
+        wait.value! -= 1;
+        if (wait.value! > 0) return;
+        stopWaiting();
+        runSearch();
+      }, 1000);
+    }
+    watch(() => [props.item, doSearch.value], stopWaiting, { flush: "sync" });
+    onUnmounted(stopWaiting);
 
     watch(
       () => itemFilters.value.itemEditorSelection,
@@ -341,10 +441,21 @@ export default defineComponent({
       tradeAPI,
       tradeService,
       filtersComponent,
-      showTip,
+      look,
+      count,
+      summary,
+      pane,
+      money,
+      offerList,
+      wait,
+      handleFailed,
+      selectedStats,
+      hasStats: computed(() => itemStats.value.length > 0),
+      addToTotal,
+      toggleOffers,
+      runSearch,
       noUniqueSelection,
       handleSearchMouseenter,
-      showSupportLinks,
       presets: computed(() =>
         presets.value.presets.map((preset) => ({
           id: preset.id,
@@ -362,3 +473,20 @@ export default defineComponent({
   },
 });
 </script>
+
+<style lang="postcss" module>
+.card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pane {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 0.75rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: #17120c;
+}
+</style>

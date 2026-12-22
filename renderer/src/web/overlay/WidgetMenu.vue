@@ -24,7 +24,7 @@
             <template v-if="widget.title">{{ widget.title }}</template>
           </button>
         </template>
-        <ui-popover>
+        <ui-popover v-if="extraTools">
           <template #target>
             <button class="rounded px-2 py-1 leading-none text-gray-600">
               <i class="fas fa-ellipsis-h"></i>
@@ -81,6 +81,9 @@ import { registry } from "./widget-registry";
 import { Host } from "@/web/background/IPC";
 import Widget from "./Widget.vue";
 import { useI18nNs } from "@/web/i18n";
+import { AppConfig } from "@/web/Config";
+
+const CORE_TOOLS = new Set(["settings", "item-search"]);
 
 export default defineComponent({
   widget: {
@@ -113,12 +116,20 @@ export default defineComponent({
   setup(props) {
     const wm = inject<WidgetManager>("wm")!;
 
+    const extraTools = computed(() => Boolean(AppConfig().extraTools));
+
     const widgets = computed(() => {
       return wm.widgets.value
         .filter(
           (widget) =>
             !widget.wmFlags.includes("menu::skip") &&
-            (props.config.alwaysShow || widget.wmWants === "hide"),
+            // An extra tool that is already open keeps its button, to close it.
+            (extraTools.value ||
+              CORE_TOOLS.has(widget.wmType) ||
+              widget.wmWants === "show") &&
+            (props.config.alwaysShow ||
+              widget.wmWants === "hide" ||
+              !CORE_TOOLS.has(widget.wmType)),
         )
         .map((widget) => {
           const regexMatch = widget.wmTitle.match(
@@ -140,6 +151,7 @@ export default defineComponent({
     return {
       t,
       widgets,
+      extraTools,
       instantiableWidgets: computed(() => {
         return registry.widgets
           .filter(({ widget }) => widget.instances === "multi")

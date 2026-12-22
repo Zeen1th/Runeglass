@@ -149,18 +149,6 @@
           :filter="filters.ultimatumHint"
           :text="t(`item.${filters.ultimatumHint.value.toLowerCase()}`)"
         />
-
-        <filter-btn-logical
-          v-if="hasStats"
-          :collapse="statsVisibility.disabled"
-          :filter="statsVisibility"
-          :active="totalSelectedMods > 0"
-          :text="
-            totalSelectedMods > 0
-              ? t('filters.selected_some', [totalSelectedMods, stats.length])
-              : t('filters.selected_none')
-          "
-        />
       </div>
       <div
         v-if="showItemEditor !== 'none'"
@@ -262,13 +250,6 @@
         <input type="submit" class="hidden" />
       </form>
       <div class="flex gap-x-4">
-        <button
-          @click="statsVisibility.disabled = !statsVisibility.disabled"
-          class="w-40 rounded-b bg-gray-700 px-2 py-1 leading-none text-gray-400"
-        >
-          {{ t("filters.collapse") }}
-          <i class="fas fa-chevron-up pl-1 text-xs text-gray-600"></i>
-        </button>
         <ui-toggle
           v-if="filteredStats.length !== stats.length"
           v-model="showHidden"

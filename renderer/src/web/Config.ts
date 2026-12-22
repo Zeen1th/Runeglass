@@ -162,6 +162,8 @@ export interface Config {
   alphas: Array<"library" | "beta-coe">;
   tipsFrequency: TipsFrequency;
   readClientLog: boolean; // default to false, opt-in only
+  /** Runeglass: EE2 tools outside price checking. Missing in settings from EE2. */
+  extraTools?: boolean;
 }
 
 export const defaultConfig = (): Config => ({

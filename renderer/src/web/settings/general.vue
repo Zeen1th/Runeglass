@@ -43,6 +43,10 @@
         <span>px</span>
       </div>
     </div>
+    <ui-checkbox class="mb-1" v-model="extraTools">{{
+      t(":extra_tools")
+    }}</ui-checkbox>
+    <div class="mb-4 text-gray-500">{{ t(":extra_tools_hint") }}</div>
     <ui-checkbox class="mb-4" v-model="restoreClipboard">{{
       t(":restore_clipboard")
     }}</ui-checkbox>
@@ -254,6 +258,10 @@ export default defineComponent({
       windowTitle: configModelValue(() => props.config, "windowTitle"),
       enableAlphas: configModelValue(() => props.config, "enableAlphas"),
       readClientLog: configModelValue(() => props.config, "readClientLog"),
+      extraTools: computed({
+        get: () => Boolean(props.config.extraTools),
+        set: (shown) => (props.config.extraTools = shown),
+      }),
       libraryAlpha,
       betaCoeAlpha,
     };

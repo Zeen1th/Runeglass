@@ -50,12 +50,21 @@ const RATES = { exaltedPerDivine: 300, chaosPerDivine: 30 };
 const examples: Array<{ text: string; priced: PricedReward; best?: boolean }> = [
   {
     text: "panel_prices.legend_best",
-    priced: { state: "exact", value: 8 / 300 },
+    priced: {
+      state: "exact",
+      name: "The Greatwolf's Rune of Willpower",
+      value: 8 / 300,
+    },
     best: true,
   },
   {
     text: "panel_prices.legend_estimate",
-    priced: { state: "estimate", value: 1 / 300, best: 40 / 300 },
+    priced: {
+      state: "estimate",
+      name: "Splinterheart",
+      value: 1 / 300,
+      best: { name: "Skysliver", value: 40 / 300 },
+    },
   },
   { text: "panel_prices.legend_none", priced: { state: "no-price" } },
   { text: "panel_prices.legend_unreadable", priced: { state: "unreadable" } },

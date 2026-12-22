@@ -3,6 +3,7 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {},
+      borderRadius: { DEFAULT: "2px", lg: "2px" },
     },
     colors: {
       transparent: "transparent",
@@ -22,16 +23,17 @@ module.exports = {
       rare: "#ffff77",
       unique: "#af6025",
 
+      // Runeglass: warm neutrals, so EE2's own windows match the price card.
       gray: {
-        100: "#f7fafc",
-        200: "#edf2f7",
-        300: "#e2e8f0",
-        400: "#cbd5e0",
-        500: "#a0aec0",
-        600: "#718096",
-        700: "#4a5568",
-        800: "#2d3748",
-        900: "#1a202c",
+        100: "#f8efdc",
+        200: "#efe4cd",
+        300: "#dccfb5",
+        400: "#c4b496",
+        500: "#a3967d",
+        600: "#857861",
+        700: "#3f3526",
+        800: "#1f1912",
+        900: "#110d09",
       },
       red: {
         100: "#fff5f5",

@@ -1,6 +1,7 @@
 import type { MarketSnapshot, UniqueListing } from "./types";
 
 const NINJA = "poe.ninja/poe2/api/economy";
+const ART_SERVER = "https://web.poecdn.com/";
 const UNIQUE_TYPES = ["UniqueWeapons", "UniqueArmours", "UniqueAccessories"];
 const EXCHANGE_TYPES = [
   "Currency",
@@ -37,6 +38,7 @@ interface NinjaOverview {
     primaryValue?: number;
     listingCount?: number;
     corrupted?: boolean;
+    icon?: string;
   }>;
 }
 
@@ -106,6 +108,8 @@ async function fetchUniques(league: string, get: GetJson) {
         value: line.primaryValue,
         listings: line.listingCount ?? 0,
         corrupted: line.corrupted ?? false,
+        // Only the game's own picture server.
+        ...(line.icon?.startsWith(ART_SERVER) && { icon: line.icon }),
       });
     }
   }

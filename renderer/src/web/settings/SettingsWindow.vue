@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div :class="$style.podium" v-if="podiumVisible">
+    <div :class="$style.podium" v-if="podiumVisible && showsAbout">
       <div v-for="i in [2, 4, 5, 3, 1]">
         <div
           v-for="patron in patrons[i - 1]"
@@ -18,6 +18,7 @@
       </div>
     </div>
     <div
+      v-if="showsAbout"
       :class="[$style.patronsHorizontal, { invisible: podiumVisible }]"
       :onMouseenter="showPodium"
     >
@@ -88,7 +89,11 @@
           <div
             class="flex justify-end gap-x-2 border-t border-gray-600 bg-gray-900 p-2"
           >
-            <button @click="save" class="rounded bg-gray-800 px-3">
+            <button
+              @click="save"
+              class="rounded px-3 py-1 text-gray-900"
+              style="background: #e6bd5c"
+            >
               {{ t("Save") }}
             </button>
             <button @click="cancel" class="px-3">{{ t("Cancel") }}</button>
@@ -194,7 +199,7 @@ export default defineComponent({
       props.config.wmWants = "hide";
     });
 
-    const selectedComponent = shallowRef<Component>(SettingsHotkeys);
+    const selectedComponent = shallowRef<Component>(SettingsPricecheck);
 
     const podiumVisible = shallowRef(false);
     const patrons = shallowRef<Array<typeof APP_PATRONS>>([]);
@@ -212,7 +217,7 @@ export default defineComponent({
           configClone.value = null;
           if (selectedWmId.value != null) {
             selectedWmId.value = null;
-            selectedComponent.value = SettingsHotkeys;
+            selectedComponent.value = SettingsPricecheck;
           }
           podiumVisible.value = false;
         }
@@ -280,7 +285,10 @@ export default defineComponent({
 
     const menuItems = computed(() =>
       flatJoin(
-        menuByType(configWidget.value?.wmType).map((group) =>
+        menuByType(
+          configWidget.value?.wmType,
+          configClone.value?.extraTools,
+        ).map((group) =>
           group.map((component) => ({
             name: t(component.name!),
             select() {
@@ -325,6 +333,8 @@ export default defineComponent({
         });
       }),
       podiumVisible,
+      // EE2's supporters are thanked where the app says what it is built on.
+      showsAbout: computed(() => selectedComponent.value === SettingsAbout),
       showPodium() {
         podiumVisible.value = true;
       },
@@ -335,7 +345,7 @@ export default defineComponent({
   },
 });
 
-function menuByType(type?: string) {
+function menuByType(type?: string, extraTools?: boolean) {
   switch (type) {
     case "stash-search":
       return [[SettingsStashSearch]];
@@ -351,16 +361,16 @@ function menuByType(type?: string) {
       return [[SettingsLibrary]];
     default:
       return [
+        [SettingsPricecheck, SettingsPanelPrices],
         [SettingsHotkeys, SettingsChat],
-        [SettingsGeneral],
+        ...(extraTools
+          ? [[SettingsMaps, SettingsItemcheck, SettingsLeveling]]
+          : []),
         [
-          SettingsPricecheck,
-          SettingsPanelPrices,
-          SettingsMaps,
-          SettingsItemcheck,
+          SettingsGeneral,
+          ...(extraTools ? [SettingsHelp, SettingsDebug] : []),
+          SettingsAbout,
         ],
-        [SettingsLeveling],
-        [SettingsHelp, SettingsDebug, SettingsAbout],
       ];
   }
 }
@@ -399,7 +409,7 @@ function flatJoin<T, J>(arr: T[][], joinEl: () => J) {
   text-align: left;
   @apply p-2;
   line-height: 1;
-  @apply text-gray-600;
+  @apply text-gray-500;
   @apply rounded-l;
 
   &:hover {
@@ -407,14 +417,14 @@ function flatJoin<T, J>(arr: T[][], joinEl: () => J) {
   }
 
   &.active {
-    @apply text-gray-400;
+    @apply text-gray-100;
     @apply bg-gray-800;
   }
 }
 
 .quit-btn {
-  @apply text-gray-600;
-  @apply border border-gray-800;
+  @apply text-gray-500;
+  @apply border border-gray-700;
   @apply mr-2 mt-2 rounded p-1;
 
   &:hover {

@@ -42,46 +42,6 @@
         <button class="btn" @click="leagues.load">{{ t("Retry") }}</button>
       </template>
     </ui-error-box>
-    <div class="mb-2">
-      <div class="mb-1 flex-1">{{ t("settings.account_name") }}</div>
-      <div class="mb-4">
-        <input
-          v-model="accountName"
-          class="font-poe mb-1 block w-full rounded bg-gray-900 px-1"
-        />
-      </div>
-    </div>
-    <div class="mb-2">
-      <div class="mb-1 flex-1">{{ t(":show_seller") }}</div>
-      <div class="mb-1 flex">
-        <ui-radio v-model="showSeller" :value="false" class="mr-4">{{
-          t("No")
-        }}</ui-radio>
-        <ui-radio v-model="showSeller" value="account" class="mr-4">{{
-          t("settings.account_name")
-        }}</ui-radio>
-        <ui-radio v-model="showSeller" value="ign">{{
-          t("settings.last_char_name")
-        }}</ui-radio>
-      </div>
-      <div class="mb-4 italic text-gray-500">{{ t(":highlight_hint") }}</div>
-    </div>
-    <div class="mb-2">
-      <div class="mb-1 flex-1">{{ t(":fill_rolls") }}</div>
-      <div class="mb-4 flex">
-        <div class="mr-6 flex">
-          <span class="mr-1">+-</span>
-          <input
-            v-model.number="searchStatRange"
-            class="font-poe mb-1 block w-16 rounded bg-gray-900 px-1 text-center"
-          />
-          <span class="ml-1">%</span>
-        </div>
-        <ui-radio v-model="searchStatRange" :value="0">{{
-          t(":fill_roll_exact")
-        }}</ui-radio>
-      </div>
-    </div>
     <div class="mb-4">
       <div class="mb-1 flex-1">{{ t(":core_currency") }}</div>
       <div class="mb-1 flex">
@@ -103,119 +63,167 @@
         </ui-radio>
       </div>
     </div>
-
-    <ui-checkbox class="mb-4" v-model="activateStockFilter">{{
-      t(":select_stock")
-    }}</ui-checkbox>
-    <div class="mb-4">
-      <div class="mb-1 flex-1">{{ t(":show_volume") }}</div>
-      <div class="mb-1 flex">
-        <ui-radio v-model="currencyVolume" value="none" class="mr-4">{{
-          t("None")
-        }}</ui-radio>
-        <ui-radio v-model="currencyVolume" value="value" class="mr-4">{{
-          t("Currency / Hour")
-        }}</ui-radio>
-        <ui-radio v-model="currencyVolume" value="item" class="mr-4">{{
-          t("Items / Hour")
-        }}</ui-radio>
-        <ui-radio v-model="currencyVolume" value="both">{{
-          t("Both")
-        }}</ui-radio>
-      </div>
-    </div>
-    <ui-checkbox class="mb-4" v-model="requestPricePrediction"
-      >{{ t(":show_prediction") }}
-      <span class="rounded bg-gray-700 px-1"
-        >www.poeprices.info</span
-      ></ui-checkbox
-    >
-    <ui-checkbox class="mb-4" v-model="showCursor">{{
-      t(":cursor_pos")
-    }}</ui-checkbox>
-
-    <div class="mb-4">
-      <div class="mb-1 flex-1">{{ t(":use_tooltip_hover") }}</div>
-      <div class="mb-1 flex">
-        <ui-radio v-model="tooltipHover" value="off" class="mr-4">{{
-          t(":use_tooltip_off")
-        }}</ui-radio>
-        <ui-radio v-model="tooltipHover" value="keybind" class="mr-4">{{
-          t(":use_tooltip_keybind")
-        }}</ui-radio>
-        <ui-radio v-model="tooltipHover" value="always">{{
-          t(":use_tooltip_always")
-        }}</ui-radio>
-      </div>
-    </div>
-    <ui-checkbox class="mb-4" v-model="showItemCheck">{{
-      t(":show_item_check_links")
-    }}</ui-checkbox>
-    <ui-checkbox class="mb-4" v-model="defaultAllSelected">{{
-      t(":default_all_selected")
-    }}</ui-checkbox>
-    <ui-checkbox class="mb-4" v-model="alwaysShowTier">{{
-      t(":always_show_tier")
-    }}</ui-checkbox>
-
-    <div class="mb-4 rounded border-2 border-gray-700">
-      <div class="bg-gray-700 p-2">{{ t(":default_settings") }}</div>
-      <online-filter-core
-        class="p-2"
-        api="trade"
-        context="settings"
-        :filters="onlineFilter"
-      />
-    </div>
-
-    <div class="mb-4" :class="{ 'rounded bg-orange-600 p-2': builtinBrowser }">
-      <ui-checkbox v-model="builtinBrowser">{{
-        t(":enable_browser")
-      }}</ui-checkbox>
-      <div v-if="builtinBrowser" class="mt-1">
-        {{ t(":builtin_browser_warning") }}
-      </div>
-    </div>
-    <div class="mb-2 rounded border-2 border-gray-700">
-      <div class="mb-2 bg-gray-700 p-2">{{ t(":warn_expensive") }}</div>
-      <ui-checkbox
-        class="mx-2 mb-4"
-        :values="['app', 'api']"
-        v-model="collapseListings"
-        >{{ t(":accurate_collapsed") }}</ui-checkbox
-      >
-      <div class="mx-2 mb-2">
-        <div class="mb-1 flex-1">{{ t(":auto_search") }}</div>
-        <div class="mb-4 flex">
-          <ui-toggle
-            v-if="hotkeyQuick"
-            v-model="smartInitialSearch"
-            class="mr-6"
-          >
-            <span class="rounded bg-gray-900 px-2 text-gray-500">{{
-              hotkeyQuick
-            }}</span>
-          </ui-toggle>
-          <ui-toggle v-if="hotkeyLocked" v-model="lockedInitialSearch">
-            <span class="rounded bg-gray-900 px-2 text-gray-500">{{
-              hotkeyLocked
-            }}</span>
-          </ui-toggle>
-        </div>
-      </div>
-      <div class="mx-2 mb-2">
-        <div class="mb-1 flex-1">{{ t(":extra_delay") }}</div>
-        <div class="flex">
-          <div class="mr-6 flex">
+    <ui-collapsable :title="t('price_card.more_settings')">
+      <div class="p-2">
+        <div class="mb-2">
+          <div class="mb-1 flex-1">{{ t("settings.account_name") }}</div>
+          <div class="mb-4">
             <input
-              v-model.number="apiLatencySeconds"
-              class="font-poe mb-1 block w-16 rounded bg-gray-900 px-1 text-center"
+              v-model="accountName"
+              class="font-poe mb-1 block w-full rounded bg-gray-900 px-1"
             />
-            <span class="ml-2">{{ t("seconds") }}</span>
+          </div>
+        </div>
+        <div class="mb-2">
+          <div class="mb-1 flex-1">{{ t(":show_seller") }}</div>
+          <div class="mb-1 flex">
+            <ui-radio v-model="showSeller" :value="false" class="mr-4">{{
+              t("No")
+            }}</ui-radio>
+            <ui-radio v-model="showSeller" value="account" class="mr-4">{{
+              t("settings.account_name")
+            }}</ui-radio>
+            <ui-radio v-model="showSeller" value="ign">{{
+              t("settings.last_char_name")
+            }}</ui-radio>
+          </div>
+          <div class="mb-4 italic text-gray-500">
+            {{ t(":highlight_hint") }}
+          </div>
+        </div>
+        <div class="mb-2">
+          <div class="mb-1 flex-1">{{ t(":fill_rolls") }}</div>
+          <div class="mb-4 flex">
+            <div class="mr-6 flex">
+              <span class="mr-1">+-</span>
+              <input
+                v-model.number="searchStatRange"
+                class="font-poe mb-1 block w-16 rounded bg-gray-900 px-1 text-center"
+              />
+              <span class="ml-1">%</span>
+            </div>
+            <ui-radio v-model="searchStatRange" :value="0">{{
+              t(":fill_roll_exact")
+            }}</ui-radio>
+          </div>
+        </div>
+        <ui-checkbox class="mb-4" v-model="activateStockFilter">{{
+          t(":select_stock")
+        }}</ui-checkbox>
+        <div class="mb-4">
+          <div class="mb-1 flex-1">{{ t(":show_volume") }}</div>
+          <div class="mb-1 flex">
+            <ui-radio v-model="currencyVolume" value="none" class="mr-4">{{
+              t("None")
+            }}</ui-radio>
+            <ui-radio v-model="currencyVolume" value="value" class="mr-4">{{
+              t("Currency / Hour")
+            }}</ui-radio>
+            <ui-radio v-model="currencyVolume" value="item" class="mr-4">{{
+              t("Items / Hour")
+            }}</ui-radio>
+            <ui-radio v-model="currencyVolume" value="both">{{
+              t("Both")
+            }}</ui-radio>
+          </div>
+        </div>
+        <ui-checkbox class="mb-4" v-model="requestPricePrediction"
+          >{{ t(":show_prediction") }}
+          <span class="rounded bg-gray-700 px-1"
+            >www.poeprices.info</span
+          ></ui-checkbox
+        >
+        <ui-checkbox class="mb-4" v-model="showCursor">{{
+          t(":cursor_pos")
+        }}</ui-checkbox>
+
+        <div class="mb-4">
+          <div class="mb-1 flex-1">{{ t(":use_tooltip_hover") }}</div>
+          <div class="mb-1 flex">
+            <ui-radio v-model="tooltipHover" value="off" class="mr-4">{{
+              t(":use_tooltip_off")
+            }}</ui-radio>
+            <ui-radio v-model="tooltipHover" value="keybind" class="mr-4">{{
+              t(":use_tooltip_keybind")
+            }}</ui-radio>
+            <ui-radio v-model="tooltipHover" value="always">{{
+              t(":use_tooltip_always")
+            }}</ui-radio>
+          </div>
+        </div>
+        <ui-checkbox class="mb-4" v-model="showItemCheck">{{
+          t(":show_item_check_links")
+        }}</ui-checkbox>
+        <ui-checkbox class="mb-4" v-model="defaultAllSelected">{{
+          t(":default_all_selected")
+        }}</ui-checkbox>
+        <ui-checkbox class="mb-4" v-model="alwaysShowTier">{{
+          t(":always_show_tier")
+        }}</ui-checkbox>
+
+        <div class="mb-4 rounded border-2 border-gray-700">
+          <div class="bg-gray-700 p-2">{{ t(":default_settings") }}</div>
+          <online-filter-core
+            class="p-2"
+            api="trade"
+            context="settings"
+            :filters="onlineFilter"
+          />
+        </div>
+
+        <div
+          class="mb-4"
+          :class="{ 'rounded bg-orange-600 p-2': builtinBrowser }"
+        >
+          <ui-checkbox v-model="builtinBrowser">{{
+            t(":enable_browser")
+          }}</ui-checkbox>
+          <div v-if="builtinBrowser" class="mt-1">
+            {{ t(":builtin_browser_warning") }}
+          </div>
+        </div>
+        <div class="mb-2 rounded border-2 border-gray-700">
+          <div class="mb-2 bg-gray-700 p-2">{{ t(":warn_expensive") }}</div>
+          <ui-checkbox
+            class="mx-2 mb-4"
+            :values="['app', 'api']"
+            v-model="collapseListings"
+            >{{ t(":accurate_collapsed") }}</ui-checkbox
+          >
+          <div class="mx-2 mb-2">
+            <div class="mb-1 flex-1">{{ t(":auto_search") }}</div>
+            <div class="mb-4 flex">
+              <ui-toggle
+                v-if="hotkeyQuick"
+                v-model="smartInitialSearch"
+                class="mr-6"
+              >
+                <span class="rounded bg-gray-900 px-2 text-gray-500">{{
+                  hotkeyQuick
+                }}</span>
+              </ui-toggle>
+              <ui-toggle v-if="hotkeyLocked" v-model="lockedInitialSearch">
+                <span class="rounded bg-gray-900 px-2 text-gray-500">{{
+                  hotkeyLocked
+                }}</span>
+              </ui-toggle>
+            </div>
+          </div>
+          <div class="mx-2 mb-2">
+            <div class="mb-1 flex-1">{{ t(":extra_delay") }}</div>
+            <div class="flex">
+              <div class="mr-6 flex">
+                <input
+                  v-model.number="apiLatencySeconds"
+                  class="font-poe mb-1 block w-16 rounded bg-gray-900 px-1 text-center"
+                />
+                <span class="ml-2">{{ t("seconds") }}</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </ui-collapsable>
 
     <ui-collapsable :title="t(':warn_advanced')" :start-open="false">
       <div class="mx-2 mb-2">

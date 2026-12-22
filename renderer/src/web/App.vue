@@ -1,5 +1,5 @@
 <template>
-  <div id="app" class="font-poe-sc text-sm">
+  <div id="app" class="font-poe text-sm">
     <OverlayWindow />
   </div>
 </template>
@@ -17,7 +17,7 @@ import OverlayWindow from "./overlay/OverlayWindow.vue";
 @tailwind utilities;
 
 .table-stripped tbody tr:nth-child(odd) {
-  background: #353f52;
+  background: #261f16;
 }
 
 #app {
@@ -31,6 +31,16 @@ import OverlayWindow from "./overlay/OverlayWindow.vue";
   :focus {
     outline: 0;
   }
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: theme("colors.gray.600");
+}
+
+::selection {
+  color: theme("colors.gray.900");
+  background: #e6bd5c;
 }
 
 .layout-column {

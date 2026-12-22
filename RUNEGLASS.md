@@ -9,9 +9,22 @@ click, scroll, press Esc, leave the game, or after 20 seconds.
 | Label | Meaning |
 | --- | --- |
 | Gold with a star | Best pick by market price |
-| `~1 up to 216` | Random unique: what one is usually worth, then the best one it could be |
+| `~1 up to 223` | Random unique: what one is usually worth, then the best one it could be |
 | `—` | No market price |
 | `?` | Could not be read clearly |
+
+The picture beside each price is the item it belongs to. For a random unique that is the one with the
+usual price, then the best one.
+
+## Price check
+
+Ctrl + D over an item shows a small card beside it: its picture, name and one price. `~` marks an
+estimate, the middle of the ten cheapest offers. Click the stats or offers row for the details.
+
+**+** adds the item to a running total at the bottom of the card. It stays while you check other
+items. Click a picture in it to take that item out.
+
+Exiled Exchange 2's other tools are hidden until Settings > General > Show extra tools is on.
 
 ## What it does to the game
 

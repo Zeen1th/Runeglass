@@ -41,7 +41,10 @@ describe("estimateUnique", () => {
       listing("Middling", 1, 50),
       listing("Rare", 9, 40),
     ];
-    expect(estimateUnique("Spear", uniques)).toEqual({ typical: 0.01, best: 9 });
+    expect(estimateUnique("Spear", uniques)).toEqual({
+      typical: { name: "Common", value: 0.01 },
+      best: { name: "Rare", value: 9 },
+    });
   });
 
   it("ignores corrupted copies and uses the cheapest version", () => {
@@ -50,14 +53,20 @@ describe("estimateUnique", () => {
       listing("A", 1, 20),
       listing("A", 0.1, 500, { corrupted: true }),
     ];
-    expect(estimateUnique("Spear", uniques)).toEqual({ typical: 1, best: 1 });
+    expect(estimateUnique("Spear", uniques)).toEqual({
+      typical: { name: "A", value: 1 },
+      best: { name: "A", value: 1 },
+    });
   });
 
   it("needs ten listings before calling something the best", () => {
     const uniques = [listing("A", 1, 100), listing("Mispriced", 500, 9)];
-    expect(estimateUnique("Spear", uniques)).toEqual({ typical: 1, best: 1 });
+    expect(estimateUnique("Spear", uniques)).toEqual({
+      typical: { name: "A", value: 1 },
+      best: { name: "A", value: 1 },
+    });
     expect(estimateUnique("Spear", [listing("A", 1, 3)])).toEqual({
-      typical: 1,
+      typical: { name: "A", value: 1 },
       best: null,
     });
   });
@@ -68,7 +77,10 @@ describe("estimateUnique", () => {
       listing("Two", 2, 60, { category: "[Sword|Two Hand Sword]" }),
       listing("Staff", 5, 50, { category: "[Quarterstaff]" }),
     ];
-    expect(estimateUnique("Sword", uniques)).toEqual({ typical: 2, best: 2 });
+    expect(estimateUnique("Sword", uniques)).toEqual({
+      typical: { name: "Two", value: 2 },
+      best: { name: "Two", value: 2 },
+    });
     expect(estimateUnique("Staff", uniques)).toBeNull();
     expect(estimateUnique("Nonsense", uniques)).toBeNull();
   });
@@ -78,7 +90,7 @@ describe("priceReward", () => {
   it("multiplies by the quantity", () => {
     expect(
       priceReward({ kind: "item", name: "Divine Orb", quantity: 10 }, snapshot()),
-    ).toEqual({ state: "exact", value: 10 });
+    ).toEqual({ state: "exact", name: "Divine Orb", value: 10 });
   });
 
   it("separates no price from not readable", () => {
@@ -102,11 +114,16 @@ describe("priceReward", () => {
 });
 
 describe("rankBest", () => {
-  const exact = (value: number): PricedReward => ({ state: "exact", value });
+  const exact = (value: number): PricedReward => ({
+    state: "exact",
+    name: "x",
+    value,
+  });
   const estimate = (value: number, best: number): PricedReward => ({
     state: "estimate",
+    name: "x",
     value,
-    best,
+    best: { name: "y", value: best },
   });
 
   it("ranks by typical value, never by the best case", () => {

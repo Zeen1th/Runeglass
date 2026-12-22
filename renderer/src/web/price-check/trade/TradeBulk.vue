@@ -178,11 +178,14 @@ import OnlineFilter from "./OnlineFilter.vue";
 import TradeLinks from "./TradeLinks.vue";
 import { Host } from "@/web/background/IPC";
 import { useBulkApi } from "./bulk-api";
+import type { OfferList } from "@/web/runeglass/card/offers";
+import { useMoney } from "@/web/runeglass/card/useMoney";
 
 const slowdown = artificialSlowdown(900);
 
 export default defineComponent({
   components: { OnlineFilter, TradeLinks, UiErrorBox },
+  emits: ["offers", "failed"],
   props: {
     filters: {
       type: Object as PropType<ItemFilters>,
@@ -193,7 +196,7 @@ export default defineComponent({
       required: true,
     },
   },
-  setup(props) {
+  setup(props, ctx) {
     const widget = computed(() => AppConfig<PriceCheckWidget>("price-check")!);
     const { error, result, search } = useBulkApi();
 
@@ -245,6 +248,31 @@ export default defineComponent({
         }
       }
     });
+
+    const { toDivines } = useMoney();
+    const CURRENCY = {
+      xchgExalted: "exalted",
+      xchgChaos: "chaos",
+      xchgStable: "divine",
+    };
+    watch([result, selectedCurr], () => {
+      const found = result.value?.[selectedCurr.value];
+      if (!found) return;
+      const currency = CURRENCY[selectedCurr.value];
+      const list: OfferList = {
+        total: found.listed.value?.total ?? 0,
+        perItem: true,
+        offers: found.listedLazy.value.flatMap(
+          ({ exchangeAmount, itemAmount, isMine }) => {
+            const amount = exchangeAmount / itemAmount;
+            const divines = toDivines(amount, currency);
+            return divines && !isMine ? [{ divines, amount, currency }] : [];
+          },
+        ),
+      };
+      ctx.emit("offers", list);
+    });
+    watch(error, (message) => ctx.emit("failed", message));
 
     function makeTradeLink(_have?: string[]) {
       const have =

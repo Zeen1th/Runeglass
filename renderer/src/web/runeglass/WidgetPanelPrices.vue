@@ -50,21 +50,41 @@ import { GEM_NS_NAMES, ITEM_NS_NAMES } from "@/assets/data";
 import { Host } from "@/web/background/IPC";
 import { usePoeninja } from "@/web/background/Prices";
 import type { WidgetManager } from "@/web/overlay/interfaces";
-import { createCatalog, type Catalog } from "./match";
+import { uniqueArt } from "./icons";
+import { createCatalog, UNIQUE_GROUPS, type Catalog } from "./match";
+import { estimateUnique } from "./pricing";
 import PriceLabel from "./PriceLabel.vue";
 import { createScan } from "./scan";
+import type { MarketSnapshot } from "./types";
 import { useMarket } from "./useMarket";
 import type { PanelPricesWidget } from "./widget";
+
+/** Pictures of the uniques that random unique rewards are shown with. */
+function labelArt(market: MarketSnapshot): Set<string> {
+  const art = new Set<string>();
+  for (const group of Object.keys(UNIQUE_GROUPS)) {
+    const estimate = estimateUnique(group, market.uniques);
+    for (const unique of [estimate?.typical, estimate?.best]) {
+      const src = unique && uniqueArt(unique);
+      if (src) art.add(src);
+    }
+  }
+  return art;
+}
 
 const MINUTE = 60_000;
 const STALE_AFTER = 2 * 60 * MINUTE;
 /** Room a label with a long "up to" part needs, in label font sizes. */
-const LABEL_WIDTH = 13;
+const LABEL_WIDTH = 17;
 
 const props = defineProps<{ config: PanelPricesWidget }>();
 const wm = inject<WidgetManager>("wm")!;
 const { t } = useI18n();
 const { market, touch } = useMarket();
+watch(market, (fresh) => {
+  // Fetched ahead, so the labels do not appear with empty places in them.
+  if (fresh) for (const src of labelArt(fresh)) new Image().src = src;
+});
 const { xchgRateCurrency } = usePoeninja();
 
 const currency = computed(() =>

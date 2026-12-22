@@ -14,52 +14,30 @@
     ></div>
     <div
       id="price-window"
-      class="layout-column pointer-events-auto shrink-0 text-gray-200"
+      class="layout-column relative shrink-0 text-gray-200"
+      :class="{ 'pointer-events-auto bg-gray-900': isBrowserShown }"
       style="width: 28.75rem"
     >
-      <AppTitleBar
-        @close="closePriceCheck"
-        @click="openLeagueSelection"
-        :title="title"
+      <check-position-circle
+        v-if="showCheckPos"
+        :position="checkPosition"
+        style="z-index: -1"
+      />
+      <div
+        ref="cardEl"
+        :class="[$style.card, $style[clickPosition]]"
+        :style="{ top: `${cardTop}px` }"
       >
-        <ui-popover
-          v-if="stableOrbCost && xchgRateCurrency?.id"
-          trigger="click"
-          boundary="#price-window"
+        <button
+          v-if="advancedCheck"
+          :class="$style.close"
+          :title="t('price_card.close')"
+          :aria-label="t('price_card.close')"
+          @click="closePriceCheck"
         >
-          <template #target>
-            <button>
-              <i class="fas fa-exchange-alt" /> {{ stableOrbCost }}
-            </button>
-          </template>
-          <template #content>
-            <item-quick-price
-              class="text-base"
-              :price="{
-                min: stableOrbCost,
-                max: stableOrbCost,
-                currency: xchgRateCurrency.id,
-              }"
-              item-img="/images/divine.png"
-            />
-            <div v-for="i in 9" :key="i">
-              <div class="pl-1">
-                {{ i / 10 }} div ⇒ {{ Math.round((stableOrbCost * i) / 10) }}
-                {{ xchgRateCurrency.abbrev }}
-              </div>
-            </div>
-          </template>
-        </ui-popover>
-        <i v-else-if="xchgRateLoading()" class="fas fa-dna fa-spin px-2" />
-        <div v-else class="w-8" />
-      </AppTitleBar>
-      <div class="layout-column min-h-0 grow bg-gray-800">
+          <i class="fas fa-times" />
+        </button>
         <background-info />
-        <check-position-circle
-          v-if="showCheckPos"
-          :position="checkPosition"
-          style="z-index: -1"
-        />
         <template v-if="item?.isErr()">
           <ui-error-box class="m-4">
             <template #name>{{ t(item.error.name) }}</template>
@@ -76,9 +54,9 @@
               }}
             </p>
           </ui-error-box>
-          <pre class="m-4 overflow-x-hidden rounded bg-gray-900 p-2">{{
-            item.error.rawText
-          }}</pre>
+          <pre
+            class="m-4 max-h-64 overflow-y-auto overflow-x-hidden bg-gray-900 p-2"
+            >{{ item.error.rawText }}</pre>
         </template>
         <template v-else-if="item?.isOk()">
           <unidentified-resolver
@@ -93,9 +71,7 @@
         </template>
         <div v-if="isBrowserShown" class="truncate bg-gray-900 px-6 py-2">
           <i18n-t keypath="app.toggle_browser_hint" tag="div">
-            <span class="rounded bg-gray-400 px-1 text-gray-900">{{
-              overlayKey
-            }}</span>
+            <span class="bg-gray-400 px-1 text-gray-900">{{ overlayKey }}</span>
           </i18n-t>
         </div>
       </div>
@@ -116,7 +92,7 @@
         }"
       >
         <related-items
-          v-if="item?.isOk()"
+          v-if="showRelated && item?.isOk()"
           class="pointer-events-auto"
           :item="item.value"
           :click-position="clickPosition"
@@ -141,8 +117,8 @@ import {
 } from "vue";
 import { Result, ok, err } from "neverthrow";
 import { useI18n } from "vue-i18n";
+import { useElementSize } from "@vueuse/core";
 import UiErrorBox from "@/web/ui/UiErrorBox.vue";
-import UiPopover from "@/web/ui/Popover.vue";
 import CheckedItem from "./CheckedItem.vue";
 import BackgroundInfo from "./BackgroundInfo.vue";
 import { MainProcess, Host } from "@/web/background/IPC";
@@ -154,8 +130,6 @@ import RelatedItems from "./related-items/RelatedItems.vue";
 import RateLimiterState from "./trade/RateLimiterState.vue";
 import UnidentifiedResolver from "./unidentified-resolver/UnidentifiedResolver.vue";
 import CheckPositionCircle from "./CheckPositionCircle.vue";
-import AppTitleBar from "@/web/ui/AppTitlebar.vue";
-import ItemQuickPrice from "@/web/ui/ItemQuickPrice.vue";
 import {
   PriceCheckWidget,
   WidgetManager,
@@ -212,16 +186,13 @@ export default defineComponent({
     },
   } satisfies WidgetSpec,
   components: {
-    AppTitleBar,
     CheckedItem,
     UnidentifiedResolver,
     BackgroundInfo,
     RelatedItems,
     RateLimiterState,
     CheckPositionCircle,
-    ItemQuickPrice,
     UiErrorBox,
-    UiPopover,
     ReloadTradeData,
   },
   props: {
@@ -243,12 +214,7 @@ export default defineComponent({
     );
 
     const wm = inject<WidgetManager>("wm")!;
-    const {
-      xchgRate,
-      xchgRateCurrency,
-      initialLoading: xchgRateLoading,
-      queuePricesFetch,
-    } = usePoeninja();
+    const { queuePricesFetch } = usePoeninja();
 
     nextTick(() => {
       props.config.wmWants = "hide";
@@ -354,12 +320,6 @@ export default defineComponent({
     );
 
     const leagues = useLeagues();
-    const title = computed(
-      () => leagues.selectedId.value || "Runeglass",
-    );
-    const stableOrbCost = computed(() =>
-      xchgRate.value ? Math.round(xchgRate.value) : null,
-    );
     const isBrowserShown = computed(() =>
       props.config.wmFlags.includes("has-browser"),
     );
@@ -405,11 +365,15 @@ export default defineComponent({
       }
     }
 
-    function openLeagueSelection() {
-      const settings = wm.widgets.value.find((w) => w.wmType === "settings")!;
-      wm.setFlag(settings.wmId, `settings::widget=${props.config.wmId}`, true);
-      wm.show(settings.wmId);
-    }
+    const cardEl = shallowRef<HTMLElement | null>(null);
+    const { height: cardHeight } = useElementSize(cardEl);
+    /** Level with the item, but always whole on the screen. */
+    const cardTop = computed(() => {
+      const rem = AppConfig().fontSize;
+      const level = checkPosition.value.y - window.screenY - 2.5 * rem;
+      const lowest = wm.size.value.height - cardHeight.value - rem;
+      return Math.max(rem, Math.min(level, lowest));
+    });
 
     const iframeEl = shallowRef<HTMLIFrameElement | null>(null);
 
@@ -434,10 +398,9 @@ export default defineComponent({
       isBrowserShown,
       iframeEl,
       closePriceCheck,
-      title,
-      stableOrbCost,
-      xchgRateCurrency,
-      xchgRateLoading,
+      cardEl,
+      cardTop,
+      showRelated: computed(() => Boolean(AppConfig().extraTools)),
       showCheckPos,
       checkPosition,
       item,
@@ -445,8 +408,56 @@ export default defineComponent({
       handleIdentification,
       overlayKey,
       isLeagueSelected,
-      openLeagueSelection,
     };
   },
 });
 </script>
+
+<style lang="postcss" module>
+.card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: 21rem;
+  max-height: calc(100% - 2rem);
+  pointer-events: auto;
+  background: #1f1912;
+  border: 1px solid #4c4231;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.55);
+
+  > * {
+    min-height: 0;
+  }
+}
+
+.inventory {
+  right: 0.5rem;
+}
+
+.stash {
+  left: 0.5rem;
+}
+
+.close {
+  position: absolute;
+  top: -1px;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: #c4b496;
+  background: #1f1912;
+  border: 1px solid #4c4231;
+
+  &:hover {
+    color: #f8efdc;
+    background: #7c2f22;
+  }
+}
+
+.inventory .close {
+  right: calc(100% + 0.25rem);
+}
+
+.stash .close {
+  left: calc(100% + 0.25rem);
+}
+</style>

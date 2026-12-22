@@ -5,6 +5,7 @@ import type {
   PricedReward,
   Reward,
   UniqueListing,
+  UniquePrice,
 } from "./types";
 
 /** Fewer listings than this and one hopeful seller sets the price. */
@@ -18,7 +19,7 @@ const MIN_LISTINGS_FOR_BEST = 10;
 export function estimateUnique(
   group: string,
   listings: UniqueListing[],
-): { typical: number; best: number | null } | null {
+): { typical: UniquePrice; best: UniquePrice | null } | null {
   const category = Object.hasOwn(UNIQUE_GROUPS, group)
     ? UNIQUE_GROUPS[group]
     : undefined;
@@ -38,7 +39,8 @@ export function estimateUnique(
   const middle =
     uniques.find((u) => (counted += u.listings) >= total / 2) ?? uniques[0];
   const best = uniques.filter((u) => u.listings >= MIN_LISTINGS_FOR_BEST).at(-1);
-  return { typical: middle.value, best: best?.value ?? null };
+  const pick = ({ name, value, icon }: UniqueListing) => ({ name, value, icon });
+  return { typical: pick(middle), best: best ? pick(best) : null };
 }
 
 export function priceReward(
@@ -53,7 +55,7 @@ export function priceReward(
     case "unique": {
       const estimate = estimateUnique(reward.group, market.uniques);
       return estimate
-        ? { state: "estimate", value: estimate.typical, best: estimate.best }
+        ? { state: "estimate", ...estimate.typical, best: estimate.best }
         : { state: "no-price" };
     }
     case "item": {
@@ -61,6 +63,7 @@ export function priceReward(
       if (!Object.hasOwn(market.prices, reward.name)) return { state: "no-price" };
       return {
         state: "exact",
+        name: reward.name,
         value: market.prices[reward.name] * reward.quantity,
       };
     }

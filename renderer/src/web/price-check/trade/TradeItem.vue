@@ -10,8 +10,9 @@
         :class="{
           'line-through': false,
         }"
-        >{{ result.priceAmount }} {{ result.priceCurrency
-        }}{{
+        ><money-text v-if="priceIcon" :value="priceIcon" /><template v-else
+          >{{ result.priceAmount }} {{ result.priceCurrency }}</template
+        >{{
           result.normalizedPriceCurrency &&
           result.priceCurrency !== result.normalizedPriceCurrency.id &&
           result.priceCurrency !== "divine" &&
@@ -122,11 +123,13 @@ import "tippy.js/dist/tippy.css";
 import { AppConfig } from "@/web/Config";
 import { ItemCategory } from "@/parser";
 import TooltipItem from "./TooltipItem.vue";
+import MoneyText from "@/web/runeglass/card/MoneyText.vue";
+import { useMoney } from "@/web/runeglass/card/useMoney";
 import { GEM, GRANTS_REAL_SKILL } from "@/parser/meta";
 
 export default defineComponent({
   name: "TradeItem",
-  components: { TooltipItem },
+  components: { MoneyText, TooltipItem },
   props: {
     result: {
       type: Object as PropType<
@@ -215,8 +218,17 @@ export default defineComponent({
 
       instance?.destroy();
     });
+    const { showOffer } = useMoney();
+    const priceIcon = computed(() => {
+      const { priceAmount: amount, priceCurrency: currency } = props.result;
+      return /^(divine|exalted|chaos)$/.test(currency)
+        ? showOffer({ divines: 0, amount, currency })
+        : undefined;
+    });
+
     return {
       t,
+      priceIcon,
       target,
       content,
       isHovered,

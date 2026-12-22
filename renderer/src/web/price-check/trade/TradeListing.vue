@@ -150,10 +150,12 @@ import { useTradeApi } from "./trade-api";
 import { GEM, GRANTS_REAL_SKILL } from "@/parser/meta";
 import ItemSumPrice from "@/web/ui/ItemSumPrice.vue";
 import ExtractionValue from "./ExtractionValue.vue";
+import type { OfferList } from "@/web/runeglass/card/offers";
+import { useMoney } from "@/web/runeglass/card/useMoney";
 
 const slowdown = artificialSlowdown(900);
 
-const SHOW_RESULTS = 20;
+const PLACEHOLDER_ROWS = 10;
 
 export default defineComponent({
   components: {
@@ -166,6 +168,7 @@ export default defineComponent({
     UiErrorBox,
     UiPopover,
   },
+  emits: ["offers", "failed"],
   props: {
     filters: {
       type: Object as PropType<ItemFilters>,
@@ -180,7 +183,7 @@ export default defineComponent({
       required: true,
     },
   },
-  setup(props) {
+  setup(props, ctx) {
     const widget = computed(() => AppConfig<PriceCheckWidget>("price-check")!);
     watch(
       () => props.item,
@@ -191,6 +194,28 @@ export default defineComponent({
     );
 
     const { error, searchResult, groupedResults, search } = useTradeApi();
+
+    const { toDivines } = useMoney();
+    const settled = ref(false);
+    watch([searchResult, groupedResults, settled], () => {
+      // Wait for enough offers, so the price on the card does not jump around.
+      if (!searchResult.value || error.value) return;
+      if (!settled.value && groupedResults.value.length < 10) return;
+      const list: OfferList = {
+        total: searchResult.value.total,
+        perItem: false,
+        offers: groupedResults.value.flatMap(
+          ({ priceAmount, priceCurrency, isMine }) => {
+            const divines = toDivines(priceAmount, priceCurrency);
+            return divines && !isMine
+              ? [{ divines, amount: priceAmount, currency: priceCurrency }]
+              : [];
+          },
+        ),
+      };
+      ctx.emit("offers", list);
+    });
+    watch(error, (message) => ctx.emit("failed", message));
 
     const showBrowser = inject<(url: string) => void>("builtin-browser")!;
 
@@ -232,18 +257,14 @@ export default defineComponent({
       list: searchResult,
       groupedResults: computed(() => {
         if (!slowdown.isReady.value) {
-          return Array<undefined>(SHOW_RESULTS);
-        } else {
-          return [
-            ...groupedResults.value,
-            ...(groupedResults.value.length < SHOW_RESULTS
-              ? Array<undefined>(SHOW_RESULTS - groupedResults.value.length)
-              : []),
-          ];
+          return Array<undefined>(PLACEHOLDER_ROWS);
         }
+        return groupedResults.value;
       }),
-      execSearch: () => {
-        search(props.filters, props.stats, props.item);
+      execSearch: async () => {
+        settled.value = false;
+        await search(props.filters, props.stats, props.item);
+        settled.value = true;
       },
       execFilterExaltDivine: () => {
         props.filters.trade.currency = "exalted_divine";

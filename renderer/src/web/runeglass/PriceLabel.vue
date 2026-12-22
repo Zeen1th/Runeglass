@@ -1,6 +1,9 @@
 <template>
   <div :class="[$style.label, best && $style.best]">
     <template v-if="value">
+      <span :class="$style.art"
+        ><item-art v-if="art" :key="art" :src="art"
+      /></span>
       <span :class="$style.amount"
         ><i
           v-if="best"
@@ -17,7 +20,10 @@
         :alt="value.currency"
       />
       <span v-if="upTo" :class="$style.upTo"
-        >{{ t("panel_prices.up_to") }} {{ upTo.amount
+        >{{ t("panel_prices.up_to")
+        }}<span :class="$style.art"
+          ><item-art v-if="bestArt" :key="bestArt" :src="bestArt" /></span
+        >{{ upTo.amount
         }}<img
           :class="$style.currency"
           :src="CURRENCY_ICON[upTo.currency]"
@@ -30,17 +36,11 @@
   </div>
 </template>
 
-<script lang="ts">
-const CURRENCY_ICON = {
-  exalted: "/images/exa.png",
-  chaos: "/images/chaos.png",
-  div: "/images/divine.png",
-};
-</script>
-
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { CURRENCY_ICON, findIcon, uniqueArt } from "./icons";
+import ItemArt from "./ItemArt.vue";
 import { formatValue } from "./pricing";
 import type { MarketSnapshot, PricedReward } from "./types";
 
@@ -60,9 +60,22 @@ const value = computed(() =>
 const upTo = computed(() => {
   const { priced } = props;
   if (priced.state !== "estimate" || priced.best === null) return undefined;
-  if (priced.best <= priced.value) return undefined;
-  return formatValue(priced.best, props.market, props.currency);
+  if (priced.best.value <= priced.value) return undefined;
+  return formatValue(priced.best.value, props.market, props.currency);
 });
+
+const art = computed(() => {
+  const { priced } = props;
+  if (!("value" in priced)) return undefined;
+  return priced.state === "estimate"
+    ? uniqueArt(priced)
+    : findIcon(priced.name);
+});
+const bestArt = computed(() =>
+  props.priced.state === "estimate" && props.priced.best
+    ? uniqueArt(props.priced.best)
+    : undefined,
+);
 </script>
 
 <style lang="postcss" module>
@@ -86,8 +99,17 @@ const upTo = computed(() => {
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
 }
 
+.art {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.9em;
+  height: 1.6em;
+}
+
 .amount {
-  min-width: 3.1em;
+  min-width: 2.6em;
   text-align: right;
 }
 
@@ -109,9 +131,17 @@ const upTo = computed(() => {
 }
 
 .upTo {
+  display: inline-flex;
+  align-items: center;
   margin-left: 0.7em;
   font-size: 0.82em;
   color: var(--paper-dim);
+}
+
+.upTo .art {
+  width: 2.2em;
+  height: 1.9em;
+  margin: 0 0.25em 0 0.35em;
 }
 
 .none {

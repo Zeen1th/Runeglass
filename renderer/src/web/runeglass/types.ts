@@ -32,7 +32,10 @@ export interface UniqueListing {
   value: number;
   listings: number;
   corrupted: boolean;
+  icon?: string;
 }
+
+export type UniquePrice = Pick<UniqueListing, "name" | "value" | "icon">;
 
 export interface MarketSnapshot {
   league: string;
@@ -45,7 +48,14 @@ export interface MarketSnapshot {
 }
 
 export type PricedReward =
-  | { state: "exact"; value: number }
-  | { state: "estimate"; value: number; best: number | null }
+  | { state: "exact"; value: number; name: string }
+  | {
+      state: "estimate";
+      value: number;
+      /** The unique that `value` is the price of. */
+      name: string;
+      icon?: string;
+      best: UniquePrice | null;
+    }
   | { state: "no-price" }
   | { state: "unreadable" };

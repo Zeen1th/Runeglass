@@ -296,6 +296,22 @@
     "based_on": "Built on {0}, which is based on {1}. Prices come from {2}.",
     "not_affiliated": "Not affiliated with or endorsed by Grinding Gear Games."
   },
+  "price_card": {
+    "add": "Add to total",
+    "remove": "Remove {0}",
+    "clear": "Clear total",
+    "close": "Close",
+    "stats": "{0} of {1} stats",
+    "offers": "Offers",
+    "for_sale": "{0} for sale",
+    "few": "few offers",
+    "none": "None for sale",
+    "choose_stats": "Pick the stats that matter",
+    "loading": "Getting the price",
+    "waiting": "Waiting for the trade site",
+    "limit": "Trade site limit, {0} s",
+    "more_settings": "More price check settings"
+  },
   "panel_prices": {
     "name": "Panel prices",
     "key": "Price the rewards on screen",
@@ -415,6 +431,8 @@
     "show_overlay_ready": "Show a notification when the Overlay detects a PoE window",
     "debug_hotkeys": "Record all key presses",
     "preferred_trade_site": "Preferred trade site",
+    "extra_tools": "Show extra tools",
+    "extra_tools_hint": "XP tracker, stash searches, cheat sheets, map and item info, library",
     "enable_alphas": "Enable experimental features",
     "alpha_library": "Item Data Collection",
     "help": "Help",
