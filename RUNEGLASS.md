@@ -26,6 +26,11 @@ items. Click a picture in it to take that item out.
 
 Exiled Exchange 2's other tools are hidden until Settings > General > Show extra tools is on.
 
+## Starting it
+
+Double-click `Run Runeglass.bat` to start the newest build without installing it. It closes a copy
+that is already open.
+
 ## What it does to the game
 
 Nothing. F6 takes one picture of the game window, as a screenshot tool would, and reads the text with
