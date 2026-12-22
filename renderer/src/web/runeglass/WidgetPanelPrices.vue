@@ -167,7 +167,7 @@ const age = computed(() => {
 const ageStyle = computed(() => {
   if (view.value.kind !== "prices") return undefined;
   const last = view.value.rows.at(-1)!.top;
-  return { top: `calc(${last * 100}% + 2em)` };
+  return { top: `calc(${last * 100}% + 2.4em)` };
 });
 </script>
 
@@ -212,7 +212,7 @@ const ageStyle = computed(() => {
   position: absolute;
   top: 14%;
   left: 50%;
-  max-width: 34rem;
+  max-width: 46rem;
   padding: 0.7rem 1.1rem;
   font-family: Fontin, FrizQuadrataC, serif;
   font-size: 1.1rem;

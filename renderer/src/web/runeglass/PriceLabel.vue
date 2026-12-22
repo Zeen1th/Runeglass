@@ -93,7 +93,10 @@ const upTo = computed(() => {
 
 .currency {
   display: inline-block;
+  flex: none;
   width: 1.3em;
+  /* A percentage limit would not count towards the label's own width. */
+  max-width: none;
   height: 1.3em;
   margin-left: 0.2em;
   object-fit: contain;

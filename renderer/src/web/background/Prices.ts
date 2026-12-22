@@ -458,6 +458,7 @@ export const usePoeninja = createGlobalState(() => {
     xchgRate: readonly(xchgRate),
     xchgRateCurrency: readonly(selectedCoreCurrency),
     feed: readonly(feed),
+    isLoading: readonly(isLoading),
     findPriceByQuery,
     autoCurrency,
     queuePricesFetch,

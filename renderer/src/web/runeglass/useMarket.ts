@@ -23,7 +23,7 @@ async function getJson(url: string): Promise<unknown> {
 /** Keeps the prices for the panel up to date while the game is being played. */
 export function useMarket() {
   const { selectedId } = useLeagues();
-  const { feed, queuePricesFetch } = usePoeninja();
+  const { feed, isLoading, queuePricesFetch } = usePoeninja();
   const market = shallowRef<MarketSnapshot | null>(null);
   let lastUsed = 0;
   let lastAttempt = 0;
@@ -63,7 +63,8 @@ export function useMarket() {
   /** Call when the prices are about to matter. */
   function touch() {
     lastUsed = Date.now();
-    queuePricesFetch();
+    // Asking again would cancel a download that is under way and start it over.
+    if (!isLoading.value) queuePricesFetch();
   }
 
   const saved = Host.onEvent("MAIN->CLIENT::panel-market", ({ contents }) => {
