@@ -144,7 +144,7 @@ describe("scan", () => {
     scan.onError({ scanId: deps.capture.mock.lastCall![0], code });
     expect(scan.view.value).toMatchObject({
       kind: "message",
-      message: { timeout: "failed", missing: "missing", "no-english": "no_english", failed: "failed" }[code],
+      message: { "timeout": "failed", "missing": "missing", "no-english": "no_english", "failed": "failed" }[code],
     });
   });
 

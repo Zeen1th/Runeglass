@@ -1,13 +1,16 @@
 import path from "path";
-import { app } from "electron";
+import { app, screen } from "electron";
 import { uIOhook, UiohookKey } from "uiohook-napi";
 import { ReaderError, ReaderProcess } from "./ReaderProcess";
 import type { Logger } from "../RemoteLogger";
 import type { ServerEvents } from "../server";
 import type { GameWindow } from "../windowing/GameWindow";
 import type { PanelLine } from "../../../ipc/types";
+import type { ItemKeyPress } from "../shortcuts/Shortcuts";
 
 const READER = "runeglass-reader.exe";
+/** How far around the mouse a row is looked for, as fractions of the window's height. */
+const REACH = { x: 0.42, y: 0.16 };
 
 /**
  * Takes one picture of the game window when asked and has its text read. Nothing here sends input
@@ -64,6 +67,40 @@ export class PanelScanner {
     poeWindow.on("active-change", (isActive) => {
       if (!isActive) this.dismiss();
     });
+  }
+
+  /** Reads what is around the mouse, for a price check on something that is not an item. */
+  async readRow({ position, focusOverlay, isLatest }: ItemKeyPress) {
+    if (process.platform !== "win32" || !this.poeWindow.isActive) return;
+    try {
+      const { x, y, width, height } = this.poeWindow.bounds;
+      const mouse = screen.dipToScreenPoint(position);
+      const cursor = { x: mouse.x - x, y: mouse.y - y };
+      const inside = (value: number, size: number) =>
+        Math.round(Math.max(0, Math.min(value, size)));
+      const left = inside(cursor.x - height * REACH.x, width);
+      const top = inside(cursor.y - height * REACH.y, height);
+      const region = {
+        x: left,
+        y: top,
+        w: inside(cursor.x + height * REACH.x, width) - left,
+        h: inside(cursor.y + height * REACH.y, height) - top,
+      };
+      if (region.w < 1 || region.h < 1) return;
+      const data = this.poeWindow.screenshot();
+      const lines = await this.reader.read({ width, height, data }, 2, region);
+      if (!isLatest()) return;
+      this.server.sendEventTo("broadcast", {
+        name: "MAIN->CLIENT::row-lines",
+        payload: { width, height, region, lines, cursor, position, focusOverlay },
+      });
+    } catch (e) {
+      this.logger.write(`error [PanelScanner] ${(e as Error).message}`);
+      this.server.sendEventTo("broadcast", {
+        name: "MAIN->CLIENT::row-error",
+        payload: { code: e instanceof ReaderError ? e.code : "failed" },
+      });
+    }
   }
 
   private dismiss = () => {

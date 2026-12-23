@@ -1,6 +1,6 @@
 <template>
-  <div :class="$style.head" data-card-handle>
-    <div :class="$style.slot"><img :src="icon" alt="" /></div>
+  <div :class="[$style.head, !icon && $style.plain]" data-card-handle>
+    <div v-if="icon" :class="$style.slot"><img :src="icon" alt="" /></div>
     <div :class="$style.body">
       <div :class="[$style.name, $style[tone]]" :title="name">{{ name }}</div>
       <div v-if="summary.state === 'priced'" :class="$style.price">
@@ -38,7 +38,9 @@
       </button>
       <div v-else :class="$style.note">
         {{
-          t(`price_card.${summary.state === "none" ? "none" : "choose_stats"}`)
+          summary.state === "none"
+            ? (none ?? t("price_card.none"))
+            : t("price_card.choose_stats")
         }}
       </div>
     </div>
@@ -63,7 +65,7 @@ import MoneyText from "./MoneyText.vue";
 import { useMoney } from "./useMoney";
 
 const props = defineProps<{
-  icon: string;
+  icon?: string;
   name: string;
   tone: "normal" | "magic" | "rare" | "unique" | "currency" | "gem";
   count: number;
@@ -72,6 +74,8 @@ const props = defineProps<{
   wait: number | null;
   /** One divine shown in divines would say nothing. */
   isDivine: boolean;
+  /** What to say when there is no price, if not that none are for sale. */
+  none?: string;
 }>();
 const emit = defineEmits<{ (e: "add" | "search"): void }>();
 const { t } = useI18n();
@@ -110,6 +114,11 @@ onUnmounted(() => clearTimeout(timer));
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0.625rem 0.5rem 0.5rem;
+}
+
+.plain {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-left: 0.875rem;
 }
 
 .slot {

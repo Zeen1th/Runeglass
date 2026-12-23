@@ -19,6 +19,17 @@ export function clampToScreen(at: Point, card: Size, screen: Size, gap = 8) {
   };
 }
 
+/** Left edge for a card beside `panel`: on its right where that fits, else on its left. */
+export function nextTo(
+  panel: { x: number; w: number },
+  card: number,
+  screen: number,
+  gap = 8,
+) {
+  const right = panel.x + panel.w + gap;
+  return right + card + gap <= screen ? right : panel.x - card - gap;
+}
+
 const HANDLE = "[data-card-handle]";
 const CONTROLS = "button, a, input, select, textarea";
 

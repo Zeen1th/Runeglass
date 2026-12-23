@@ -43,6 +43,9 @@
         <span>px</span>
       </div>
     </div>
+    <ui-checkbox class="mb-4" v-model="startWithWindows">{{
+      t(":start_with_windows")
+    }}</ui-checkbox>
     <ui-checkbox class="mb-1" v-model="extraTools">{{
       t(":extra_tools")
     }}</ui-checkbox>
@@ -258,6 +261,10 @@ export default defineComponent({
       windowTitle: configModelValue(() => props.config, "windowTitle"),
       enableAlphas: configModelValue(() => props.config, "enableAlphas"),
       readClientLog: configModelValue(() => props.config, "readClientLog"),
+      startWithWindows: computed({
+        get: () => Boolean(props.config.startWithWindows),
+        set: (on) => (props.config.startWithWindows = on),
+      }),
       extraTools: computed({
         get: () => Boolean(props.config.extraTools),
         set: (shown) => (props.config.extraTools = shown),

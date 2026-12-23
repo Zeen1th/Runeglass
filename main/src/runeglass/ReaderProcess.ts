@@ -51,6 +51,7 @@ export class ReaderProcess {
   async read(
     frame: { width: number; height: number; data: Uint8Array },
     scale: number,
+    { x, y, w, h }: PanelRect = { x: 0, y: 0, w: frame.width, h: frame.height },
   ): Promise<PanelLine[]> {
     const { width, height, data } = frame;
     if (data.byteLength !== width * height * 4) {
@@ -58,7 +59,7 @@ export class ReaderProcess {
     }
     return await this.ask(
       OP_FRAME,
-      [width, height, 0, 0, width, height, scale],
+      [width, height, x, y, w, h, scale],
       data,
     );
   }

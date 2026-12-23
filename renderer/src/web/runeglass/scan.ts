@@ -19,6 +19,7 @@ const SHOW_PROBLEM_MS = 6_000;
 const GIVE_UP_MS = 7_000;
 
 export type ScanMessage =
+  | "row_unreadable"
   | "not_found"
   | "no_prices"
   | "no_english"
@@ -62,7 +63,7 @@ interface Reading {
   lines: OcrLine[];
 }
 
-const MESSAGES: Record<PanelErrorCode, ScanMessage> = {
+export const MESSAGES: Record<PanelErrorCode, ScanMessage> = {
   "missing": "missing",
   "no-english": "no_english",
   "timeout": "failed",
@@ -117,6 +118,13 @@ export function createScan(deps: ScanDeps) {
     });
     deps.watch(true);
     deps.capture(scanId);
+  }
+
+  /** For messages that did not come from a scan of the whole panel. */
+  function tell(message: ScanMessage) {
+    scanId++;
+    deps.watch(true);
+    say(message);
   }
 
   const isCurrent = (id: number) =>
@@ -188,5 +196,5 @@ export function createScan(deps: ScanDeps) {
     );
   }
 
-  return { view, trigger, dismiss, onLines, onError };
+  return { view, trigger, dismiss, tell, onLines, onError };
 }

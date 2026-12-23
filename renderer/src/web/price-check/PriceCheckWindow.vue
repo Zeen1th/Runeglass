@@ -50,7 +50,8 @@
           <i class="fas fa-times" />
         </button>
         <background-info />
-        <template v-if="item?.isErr()">
+        <reward-card v-if="reward" :reward="reward" />
+        <template v-else-if="item?.isErr()">
           <ui-error-box class="m-4" data-card-handle>
             <template #name>{{ t(item.error.name) }}</template>
             <template #actions
@@ -130,6 +131,7 @@ import {
 import { Result, ok, err } from "neverthrow";
 import { useI18n } from "vue-i18n";
 import { useElementSize } from "@vueuse/core";
+import type { PanelRect } from "@ipc/types";
 import UiErrorBox from "@/web/ui/UiErrorBox.vue";
 import CheckedItem from "./CheckedItem.vue";
 import BackgroundInfo from "./BackgroundInfo.vue";
@@ -148,7 +150,9 @@ import {
   WidgetSpec,
 } from "../overlay/interfaces";
 import { loadUltraLateItems } from "@/assets/data";
-import { clampToScreen, useCardDrag } from "../runeglass/card/drag";
+import { clampToScreen, nextTo, useCardDrag } from "../runeglass/card/drag";
+import RewardCard from "../runeglass/card/RewardCard.vue";
+import type { OpenReward } from "../runeglass/row-item";
 import ReloadTradeData from "./fallback/ReloadTradeData.vue";
 
 type ParseError = {
@@ -207,6 +211,7 @@ export default defineComponent({
     CheckPositionCircle,
     UiErrorBox,
     ReloadTradeData,
+    RewardCard,
   },
   props: {
     config: {
@@ -235,6 +240,10 @@ export default defineComponent({
     });
 
     const item = ref<null | Result<ParsedItem, ParseError>>(null);
+    /** Shown in place of `item` for a reward that is not one certain item. */
+    const reward = shallowRef<OpenReward | null>(null);
+    /** The panel a reward was read from, which the card must not cover. */
+    const beside = shallowRef<PanelRect | null>(null);
     const advancedCheck = shallowRef(false);
     const checkPosition = shallowRef({ x: 1, y: 1 });
 
@@ -274,12 +283,16 @@ export default defineComponent({
       checkPosition.value = e.position;
       advancedCheck.value = e.focusOverlay;
       performance.mark("price-check-start-handling-item");
-      item.value = handleItemPaste({
-        clipboard: e.clipboard,
-        item: e.item as ParsedItem,
-      });
+      beside.value = e.beside ?? null;
+      reward.value = (e.reward as OpenReward | undefined) ?? null;
+      item.value = reward.value
+        ? null
+        : handleItemPaste({
+            clipboard: e.clipboard,
+            item: e.item as ParsedItem,
+          });
 
-      if (item.value.isOk()) {
+      if (reward.value || item.value?.isOk()) {
         queuePricesFetch();
       }
       performance.mark("price-check-event-end");
@@ -390,29 +403,34 @@ export default defineComponent({
       return Math.max(rem, Math.min(level, lowest));
     });
 
+    const side = computed(() => (beside.value ? "panel" : clickPosition.value));
     const place = computed({
       get: () =>
-        isBrowserShown.value
-          ? undefined
-          : props.config.cardPlace?.[clickPosition.value],
+        isBrowserShown.value ? undefined : props.config.cardPlace?.[side.value],
       set(at) {
         props.config.cardPlace = {
           ...props.config.cardPlace,
-          [clickPosition.value]: at,
+          [side.value]: at,
         };
       },
     });
     const drag = useCardDrag(cardEl, place);
     /** Where the card was dragged to, for this side of the screen. */
-    const placed = computed(
-      () =>
-        drag.position.value &&
-        clampToScreen(
-          drag.position.value,
-          { width: 21 * AppConfig().fontSize, height: cardHeight.value },
-          wm.size.value,
-        ),
-    );
+    const placed = computed(() => {
+      const card = {
+        width: 21 * AppConfig().fontSize,
+        height: cardHeight.value,
+      };
+      const at =
+        drag.position.value ??
+        (beside.value && !isBrowserShown.value
+          ? {
+              x: nextTo(beside.value, card.width, wm.size.value.width),
+              y: cardTop.value,
+            }
+          : undefined);
+      return at && clampToScreen(at, card, wm.size.value);
+    });
     /** The close button goes on the side with room for it. */
     const closeSide = computed(() => {
       const onRight = placed.value
@@ -485,6 +503,7 @@ export default defineComponent({
       showCheckPos,
       checkPosition,
       item,
+      reward,
       advancedCheck,
       handleIdentification,
       overlayKey,

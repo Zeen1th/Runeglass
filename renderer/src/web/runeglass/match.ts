@@ -47,7 +47,7 @@ export const UNIQUE_GROUPS: Record<string, RegExp> = {
 };
 
 /** Rewards too broad to put any number on. */
-const BROAD_REWARDS = ["Random Currency"];
+const BROAD_REWARDS = ["Random Currency", "Verisium Pile"];
 const BROAD_UNIQUES = ["Rare Unique Item", "Very Rare Unique Item"];
 
 const toKey = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");

@@ -166,6 +166,7 @@ export interface Config {
   readClientLog: boolean; // default to false, opt-in only
   /** Runeglass: EE2 tools outside price checking. Missing in settings from EE2. */
   extraTools?: boolean;
+  startWithWindows?: boolean;
 }
 
 export const defaultConfig = (): Config => ({
@@ -886,6 +887,7 @@ function getConfigForHost(): HostConfig {
     libraryAlpha: config.enableAlphas && config.alphas.includes("library"),
     libraryOutputPath: library.libraryOutputPath,
     initialDelay: priceCheck.initialDelay,
+    startWithWindows: config.startWithWindows ?? false,
     hideOverlayOnBlur: config.hideOverlayOnBlur,
   };
 }

@@ -1,7 +1,7 @@
 import { looksLikeReward, matchReward, type Catalog } from "./match";
 import type { OcrLine, PanelRow, Rect, Reward } from "./types";
 
-interface ReadLine {
+export interface ReadLine {
   line: OcrLine;
   reward: Reward;
 }
@@ -38,7 +38,7 @@ function joinSplitLines(lines: OcrLine[]): OcrLine[] {
 }
 
 /** Largest set of rewards stacked in one right-aligned column, top to bottom. */
-function rewardColumn(lines: ReadLine[]): ReadLine[] {
+export function rewardColumn(lines: ReadLine[]): ReadLine[] {
   const rewards = lines.filter((l) => looksLikeReward(l.line.text, l.reward));
   let best: ReadLine[] = [];
   for (const anchor of rewards) {
@@ -59,11 +59,20 @@ function rewardColumn(lines: ReadLine[]): ReadLine[] {
   return best.length >= 2 ? best : [];
 }
 
-const readAll = (lines: OcrLine[], catalog: Catalog): ReadLine[] =>
+export const readAll = (lines: OcrLine[], catalog: Catalog): ReadLine[] =>
   joinSplitLines(lines).map((line) => ({
     line,
     reward: matchReward(line.text, catalog),
   }));
+
+/** Whether a line ends where the panel's rewards end. */
+export const inLine = ({ line }: ReadLine, edge: number, h: number) =>
+  Math.abs(right(line) - edge) < h * 1.5;
+
+/** Whether a line is a row's text and not a rune or a stain read as letters. */
+export const isReadable = ({ line, reward }: ReadLine, h: number) =>
+  reward.kind !== "unknown" ||
+  (/[a-z]{3}/i.test(line.text) && line.h > h * 0.6 && line.h < h * 1.6);
 
 function rowSpacing(column: ReadLine[]): number {
   return median(
@@ -110,13 +119,9 @@ export function readRows(lines: OcrLine[], catalog: Catalog): PanelRow[] {
   const bottom = middle(column.at(-1)!.line) + spacing * 1.5;
 
   return all
-    .filter(({ line, reward }) => {
-      const aligned = Math.abs(right(line) - edge) < h * 1.5;
-      const inside = middle(line) > top && middle(line) < bottom;
-      const textual =
-        reward.kind !== "unknown" ||
-        (/[a-z]{3}/i.test(line.text) && line.h > h * 0.6 && line.h < h * 1.6);
-      return aligned && inside && textual;
+    .filter((row) => {
+      const inside = middle(row.line) > top && middle(row.line) < bottom;
+      return inLine(row, edge, h) && inside && isReadable(row, h);
     })
     .map(({ line, reward }) => ({
       reward,

@@ -569,10 +569,13 @@ function createGemFilters(
     };
   }
 
-  filters.gemLevel = {
-    value: item.gemLevel!,
-    disabled: item.gemLevel! < 19,
-  };
+  // Rewards read from the screen do not always say a level.
+  if (item.gemLevel !== undefined) {
+    filters.gemLevel = {
+      value: item.gemLevel,
+      disabled: item.gemLevel < 19,
+    };
+  }
 
   return filters;
 }

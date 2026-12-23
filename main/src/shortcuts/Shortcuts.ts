@@ -21,12 +21,26 @@ const UiohookToName = Object.fromEntries(
   Object.entries(UiohookKey).map(([k, v]) => [v, k]),
 );
 
+export interface ItemKeyPress {
+  position: Electron.Point;
+  focusOverlay: boolean;
+  /** False once an item did arrive after all, or the key was pressed again. */
+  isLatest: () => boolean;
+}
+
+/** The game answers a copy within a frame or two, so by then there is no item under the mouse. */
+const NO_ITEM_AFTER = 110;
+
 export class Shortcuts {
+  /** Called when the price check key was pressed and the game had no item to copy. */
+  onNoItem?: (press: ItemKeyPress) => void;
   private actions: ShortcutAction[] = [];
   private stashScroll = false;
   private logKeys = false;
   private areaTracker: WidgetAreaTracker;
   private clipboard: HostClipboard;
+  private copyDelay = 0;
+  private lastCopy = 0;
 
   static async create(
     logger: Logger,
@@ -105,6 +119,7 @@ export class Shortcuts {
 
   updateDelay(delay: number) {
     this.clipboard.updateDelay(delay);
+    this.copyDelay = delay;
   }
 
   updateActions(
@@ -213,10 +228,23 @@ export class Shortcuts {
             const { action } = entry;
 
             const pressPosition = screen.getCursorScreenPoint();
+            const copy = ++this.lastCopy;
+            if (action.target === "price-check") {
+              const isLatest = () => copy === this.lastCopy;
+              setTimeout(() => {
+                if (!isLatest()) return;
+                this.onNoItem?.({
+                  position: pressPosition,
+                  focusOverlay: Boolean(action.focusOverlay),
+                  isLatest,
+                });
+              }, this.copyDelay + NO_ITEM_AFTER);
+            }
 
             this.clipboard
               .readItemText()
               .then((clipboard) => {
+                this.lastCopy++;
                 this.areaTracker.removeListeners();
                 this.server.sendEventTo("last-active", {
                   name: "MAIN->CLIENT::item-text",

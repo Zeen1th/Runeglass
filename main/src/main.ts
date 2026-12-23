@@ -18,6 +18,7 @@ import { installExtension, VUEJS_DEVTOOLS } from "electron-devtools-installer";
 import { FileWriter } from "./host-files/FileWriter";
 import { PanelScanner } from "./runeglass/PanelScanner";
 import { MarketStore } from "./runeglass/MarketStore";
+import { StartupEntry } from "./runeglass/startup";
 import { isEe2Running } from "./runeglass/importSettings";
 
 if (!app.requestSingleInstanceLock()) {
@@ -114,10 +115,16 @@ let tray: AppTray;
           gameConfig,
           eventPipe,
         );
-        // eslint-disable-next-line no-new
-        new PanelScanner(eventPipe, logger, poeWindow);
+        const scanner = new PanelScanner(eventPipe, logger, poeWindow);
+        shortcuts.onNoItem = (press) => {
+          scanner.readRow(press);
+        };
+        eventPipe.onEventAnyClient("CLIENT->MAIN::focus-overlay", () => {
+          overlay.assertOverlayActive();
+        });
         // eslint-disable-next-line no-new
         new MarketStore(eventPipe, logger);
+        const startup = new StartupEntry(app);
         eventPipe.onEventAnyClient(
           "CLIENT->MAIN::update-host-config",
           (cfg) => {
@@ -137,6 +144,9 @@ let tray: AppTray;
             gameLogWatcher.restart(cfg.clientLog ?? "", cfg.readClientLog);
             gameConfig.readConfig(cfg.gameConfig ?? "");
             tray.overlayKey = cfg.overlayKey;
+            if (app.isPackaged && process.platform === "win32") {
+              startup.update(cfg.startWithWindows);
+            }
             fileWriter.restart(cfg.libraryAlpha, cfg.libraryOutputPath);
           },
         );

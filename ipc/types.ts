@@ -13,6 +13,7 @@ export interface HostConfig {
   libraryOutputPath: string | null;
   initialDelay: number;
   hideOverlayOnBlur: boolean;
+  startWithWindows: boolean;
 }
 
 export interface ShortcutAction {
@@ -190,6 +191,10 @@ type IpcItemText = Event<
     target: string;
     clipboard: string;
     item?: unknown;
+    /** A reward read from the screen, when it is not one certain item. */
+    reward?: unknown;
+    /** Part of the overlay to stay clear of, in CSS pixels. */
+    beside?: PanelRect;
     position: { x: number; y: number };
     focusOverlay: boolean;
   }
@@ -241,6 +246,21 @@ type IpcPanelEvent =
       { scanId: number; code: PanelErrorCode }
     >
   | Event<"MAIN->CLIENT::panel-dismiss">
+  | Event<
+      "MAIN->CLIENT::row-lines",
+      {
+        width: number;
+        height: number;
+        region: PanelRect;
+        lines: PanelLine[];
+        /** In pixels of the game window */
+        cursor: { x: number; y: number };
+        position: { x: number; y: number };
+        focusOverlay: boolean;
+      }
+    >
+  | Event<"MAIN->CLIENT::row-error", { code: PanelErrorCode }>
+  | Event<"CLIENT->MAIN::focus-overlay">
   | Event<"MAIN->CLIENT::panel-market", { contents: string | null }>;
 
 type IpcGameLog = Event<

@@ -25,7 +25,11 @@
       :class="$style.message"
       role="status"
     >
-      {{ t(`panel_prices.message.${view.message}`, [config.hotkey ?? ""]) }}
+      {{
+        t(`panel_prices.message.${view.message}`, [
+          view.message === "row_unreadable" ? itemKey : (config.hotkey ?? ""),
+        ])
+      }}
     </div>
   </div>
 </template>
@@ -46,15 +50,22 @@ export default {
 <script setup lang="ts">
 import { computed, inject, onUnmounted, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import type { PanelErrorCode, PanelRect } from "@ipc/types";
 import { GEM_NS_NAMES, ITEM_NS_NAMES } from "@/assets/data";
 import { Host } from "@/web/background/IPC";
 import { usePoeninja } from "@/web/background/Prices";
-import type { WidgetManager } from "@/web/overlay/interfaces";
+import { AppConfig } from "@/web/Config";
+import type {
+  PriceCheckWidget,
+  WidgetManager,
+} from "@/web/overlay/interfaces";
 import { uniqueArt } from "./icons";
 import { createCatalog, UNIQUE_GROUPS, type Catalog } from "./match";
 import { estimateUnique } from "./pricing";
 import PriceLabel from "./PriceLabel.vue";
-import { createScan } from "./scan";
+import { createRowCheck, type PointedRow } from "./row";
+import { openReward, rowItem } from "./row-item";
+import { createScan, MESSAGES } from "./scan";
 import type { MarketSnapshot } from "./types";
 import { useMarket } from "./useMarket";
 import type { PanelPricesWidget } from "./widget";
@@ -105,16 +116,18 @@ function currentCatalog() {
   return catalog;
 }
 
-const { view, trigger, dismiss, onLines, onError } = createScan({
+const reread = (scanId: number, rect: PanelRect, scale: number) => {
+  Host.sendEvent({
+    name: "CLIENT->MAIN::panel-reread",
+    payload: { scanId, rect, scale },
+  });
+};
+
+const { view, trigger, dismiss, tell, onLines, onError } = createScan({
   capture(scanId) {
     Host.sendEvent({ name: "CLIENT->MAIN::panel-capture", payload: { scanId } });
   },
-  reread(scanId, rect, scale) {
-    Host.sendEvent({
-      name: "CLIENT->MAIN::panel-reread",
-      payload: { scanId, rect, scale },
-    });
-  },
+  reread,
   watch(active) {
     Host.sendEvent({ name: "CLIENT->MAIN::panel-watch", payload: { active } });
   },
@@ -122,7 +135,78 @@ const { view, trigger, dismiss, onLines, onError } = createScan({
   market: () => market.value,
 });
 
+interface Press {
+  position: { x: number; y: number };
+  focusOverlay: boolean;
+  /** Size of the picture, to turn its pixels into the overlay's. */
+  width: number;
+  height: number;
+}
+
+/** Opens the price card for a row, the same way as for an item copied from the game. */
+function showRow(row: PointedRow, press: Press) {
+  dismiss();
+  const scaleX = wm.size.value.width / press.width;
+  const scaleY = wm.size.value.height / press.height;
+  const { x, y, w, h } = row.panel;
+  const item = rowItem(row);
+  Host.selfDispatch({
+    name: "MAIN->CLIENT::item-text",
+    payload: {
+      target: "price-check",
+      clipboard: "",
+      ...(item ? { item } : { reward: openReward(row, market.value) }),
+      beside: { x: x * scaleX, y: y * scaleY, w: w * scaleX, h: h * scaleY },
+      position: press.position,
+      focusOverlay: press.focusOverlay,
+    },
+  });
+  if (press.focusOverlay) {
+    Host.sendEvent({
+      name: "CLIENT->MAIN::focus-overlay",
+      payload: undefined,
+    });
+  }
+}
+
+/** The price check key also works where nothing can be read, so a broken reader is said once. */
+let toldBroken = false;
+function rowFailed(problem: "unreadable" | PanelErrorCode) {
+  if (problem === "missing" || problem === "no-english") {
+    if (toldBroken) return;
+    toldBroken = true;
+    tell(MESSAGES[problem]);
+  } else {
+    tell("row_unreadable");
+  }
+}
+
+const rowCheck = createRowCheck<Press>({
+  reread,
+  catalog: currentCatalog,
+  found: showRow,
+  failed: rowFailed,
+});
+
+const itemKey = computed(() => {
+  const { hotkey, hotkeyHold } = AppConfig<PriceCheckWidget>("price-check")!;
+  return [hotkeyHold, hotkey].filter(Boolean).join(" + ");
+});
+
 const listeners = [
+  Host.onEvent("MAIN->CLIENT::row-lines", (reading) => {
+    if (!Host.isElectron) return;
+    touch();
+    rowCheck.start(reading, reading);
+  }),
+  Host.onEvent("MAIN->CLIENT::row-error", ({ code }) => {
+    // Without a picture there is no telling whether the mouse was on a reward at all.
+    if (Host.isElectron && code !== "failed" && code !== "timeout") {
+      rowFailed(code);
+    }
+  }),
+  Host.onEvent("MAIN->CLIENT::panel-lines", rowCheck.onLines),
+  Host.onEvent("MAIN->CLIENT::panel-error", rowCheck.onError),
   Host.onEvent("MAIN->CLIENT::widget-action", ({ target }) => {
     // The app can also be open in a browser, where the labels would match nothing.
     if (target !== "panel-scan" || !Host.isElectron) return;

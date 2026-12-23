@@ -7,6 +7,7 @@ import { setupTests } from "@specs/vitest.setup";
 import { GEM_NS_NAMES, init, ITEM_NS_NAMES } from "@/assets/data";
 import { createCatalog, type Catalog } from "@/web/runeglass/match";
 import { findPanel, isClear, readRows } from "@/web/runeglass/panel";
+import { rowAt } from "@/web/runeglass/row";
 
 const root = process.env.RUNEGLASS_CAPTURES;
 
@@ -34,6 +35,18 @@ describe.runIf(root)("recorded captures", () => {
         for (const row of rows) {
           total++;
           if (isClear(row)) clear++;
+          for (const x of [row.box.x - row.box.h * 8, row.box.x + row.box.w / 2]) {
+            const at = { x, y: row.box.y + row.box.h / 2 };
+            const pointed = rowAt(capture.lines, catalog, at);
+            const same =
+              pointed.state === "found" &&
+              JSON.stringify(pointed.row.reward) === JSON.stringify(row.reward);
+            if (isClear(row) !== same) {
+              report.push(
+                `  mouse: ${folder}/${file} ${JSON.stringify(row.reward)} => ${JSON.stringify(pointed)}`,
+              );
+            }
+          }
           const text = capture.lines
             .filter((l: { y: number }) => Math.abs(l.y - row.box.y) < 6)
             .map((l: { text: string }) => l.text)
