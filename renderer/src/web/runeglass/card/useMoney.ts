@@ -1,7 +1,7 @@
 import { computed } from "vue";
 import { usePoeninja } from "@/web/background/Prices";
 import { getCurrencyDetailsId } from "@/web/price-check/trends/getDetailsId";
-import { formatValue, type DisplayValue } from "../pricing";
+import { formatEach, formatValue, type DisplayValue } from "../pricing";
 import type { Offer } from "./offers";
 
 const SHOWN_AS_WRITTEN: Record<string, DisplayValue["currency"]> = {
@@ -38,15 +38,8 @@ export function useMoney() {
     toDivines,
     show: (divines: number) =>
       formatValue(divines, rates.value, currency.value),
-    /** One piece of a stack, exact enough to multiply back to the price of the stack. */
-    showEach(divines: number): DisplayValue {
-      const shown = formatValue(divines, rates.value, currency.value);
-      const value =
-        shown.currency === "div" ? divines : divines * (xchgRate.value ?? 0);
-      return value >= 10 && value < 100
-        ? { ...shown, amount: String(Number(value.toFixed(1))) }
-        : shown;
-    },
+    showEach: (divines: number) =>
+      formatEach(divines, rates.value, currency.value),
     /** An offer the way its seller wrote it, unless that is a currency nobody counts in. */
     showOffer(offer: Offer): DisplayValue {
       const written = offer.currency && SHOWN_AS_WRITTEN[offer.currency];

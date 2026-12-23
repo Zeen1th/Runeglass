@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   estimateUnique,
+  formatEach,
   formatValue,
   priceReward,
   rankBest,
@@ -147,5 +148,27 @@ describe("formatValue", () => {
 
   it("does not round a small value to nothing", () => {
     expect(formatValue(0.01 / 300, snapshot(), "exalted").amount).toBe("<0.1");
+  });
+});
+
+describe("formatEach", () => {
+  it.each([
+    [0.001, "<0.01"],
+    [0.012, "0.01"],
+    [0.285, "0.28"],
+    [0.4, "0.4"],
+    [5.74, "5.7"],
+    [27.34, "27.3"],
+    [140.4, "140"],
+  ])("shows one item worth %d chaos as %s", (chaos, amount) => {
+    const shown = formatEach(chaos / 300, { exaltedPerDivine: 300, chaosPerDivine: 300 }, "chaos");
+    // EE2 puts thin spaces around the point.
+    expect(shown.amount.replace(/\s/g, "")).toBe(amount);
+    expect(shown.currency).toBe("chaos");
+  });
+
+  it("switches to divines like the total does", () => {
+    expect(formatEach(1.02, snapshot(), "exalted")).toEqual({ amount: "1", currency: "div" });
+    expect(formatEach(12.34, snapshot(), "exalted")).toEqual({ amount: "12.3", currency: "div" });
   });
 });

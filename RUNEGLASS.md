@@ -22,7 +22,8 @@ usual price, then the best one.
 
 ## Price check
 
-Ctrl + D over an item shows a small card beside it: its picture, name and one price. `~` marks an
+Ctrl + D over an item shows a small card beside it: its picture, name and the price of one. For a stack,
+the small text beside the price says how many you have and what they are worth together. `~` marks an
 estimate, the middle of the ten cheapest offers. The offers are open below it; click the stats row to
 change what is searched for.
 

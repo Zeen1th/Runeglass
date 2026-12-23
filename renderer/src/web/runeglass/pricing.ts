@@ -38,8 +38,14 @@ export function estimateUnique(
   let counted = 0;
   const middle =
     uniques.find((u) => (counted += u.listings) >= total / 2) ?? uniques[0];
-  const best = uniques.filter((u) => u.listings >= MIN_LISTINGS_FOR_BEST).at(-1);
-  const pick = ({ name, value, icon }: UniqueListing) => ({ name, value, icon });
+  const best = uniques
+    .filter((u) => u.listings >= MIN_LISTINGS_FOR_BEST)
+    .at(-1);
+  const pick = ({ name, value, icon }: UniqueListing) => ({
+    name,
+    value,
+    icon,
+  });
   return { typical: pick(middle), best: best ? pick(best) : null };
 }
 
@@ -60,7 +66,8 @@ export function priceReward(
     }
     case "item": {
       if (reward.quantity === null) return { state: "unreadable" };
-      if (!Object.hasOwn(market.prices, reward.name)) return { state: "no-price" };
+      if (!Object.hasOwn(market.prices, reward.name))
+        return { state: "no-price" };
       return {
         state: "exact",
         name: reward.name,
@@ -76,7 +83,8 @@ export function rankBest(rows: PricedReward[]): number | null {
     "value" in row ? [{ index, value: row.value }] : [],
   );
   if (priced.length < 2) return null;
-  return priced.reduce((best, row) => (row.value > best.value ? row : best)).index;
+  return priced.reduce((best, row) => (row.value > best.value ? row : best))
+    .index;
 }
 
 export interface DisplayValue {
@@ -103,4 +111,26 @@ export function formatValue(
     amount: value > 0 && value < 0.05 ? "<0.1" : displayRounding(value),
     currency,
   };
+}
+
+/** One piece of a stack, exact enough to multiply back to the price of the stack. */
+export function formatEach(
+  divines: number,
+  market: Pick<MarketSnapshot, "exaltedPerDivine" | "chaosPerDivine">,
+  currency: "exalted" | "chaos",
+): DisplayValue {
+  const shown = formatValue(divines, market, currency);
+  if (shown.currency === "div" && divines < 10) return shown;
+  const value =
+    shown.currency === "div"
+      ? divines
+      : divines *
+        (currency === "chaos"
+          ? market.chaosPerDivine
+          : market.exaltedPerDivine);
+  if (value > 0 && value < 0.005) return { ...shown, amount: "<0.01" };
+  if (value < 1) return { ...shown, amount: String(Number(value.toFixed(2))) };
+  return value >= 10 && value < 100
+    ? { ...shown, amount: String(Number(value.toFixed(1))) }
+    : shown;
 }

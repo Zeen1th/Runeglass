@@ -4,15 +4,12 @@
     <div :class="$style.body">
       <div :class="[$style.name, $style[tone]]" :title="name">{{ name }}</div>
       <div v-if="summary.state === 'priced'" :class="$style.price">
-        <money-text
-          :value="showTotal(summary.total)"
-          :about="summary.estimate"
-        />
-        <span v-if="count > 1" :class="$style.each"
-          >{{ count }} <span class="font-sans">×</span>
-          <money-text :value="money.showEach(summary.each)"
+        <money-text :value="showEach(summary)" :about="summary.estimate" />
+        <span v-if="count > 1" :class="$style.stack"
+          ><span><span class="font-sans">×</span>{{ count }}</span> =
+          <money-text :value="money.show(summary.total)"
         /></span>
-        <span v-else-if="summary.few" :class="$style.each">{{
+        <span v-else-if="summary.few" :class="$style.stack">{{
           t("price_card.few")
         }}</span>
       </div>
@@ -81,14 +78,20 @@ const emit = defineEmits<{ (e: "add" | "search"): void }>();
 const { t } = useI18n();
 const money = useMoney();
 
-function showTotal(divines: number): DisplayValue {
-  if (props.isDivine && props.count === 1 && money.rate.value) {
+function showEach({
+  each,
+  estimate,
+}: {
+  each: number;
+  estimate: boolean;
+}): DisplayValue {
+  if (props.isDivine && money.rate.value) {
     return {
-      amount: String(Math.round(divines * money.rate.value)),
+      amount: String(Math.round(each * money.rate.value)),
       currency: money.currency.value,
     };
   }
-  return money.show(divines);
+  return estimate ? money.show(each) : money.showEach(each);
 }
 
 /** The trade site makes searches queue when there were many, so say what the wait is for. */
@@ -168,22 +171,23 @@ onUnmounted(() => clearTimeout(timer));
 
 .price {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.75rem;
-  height: 2.25rem;
+  column-gap: 0.75rem;
+  min-height: 2.25rem;
   font-size: 1.75rem;
   font-weight: bold;
   line-height: 2.25rem;
   color: #f8efdc;
 }
 
-.each {
+.stack {
   display: inline-flex;
   align-items: center;
   gap: 0.25em;
-  overflow: hidden;
   font-size: 0.9375rem;
   font-weight: normal;
+  line-height: 1.25rem;
   white-space: nowrap;
   color: #b3a58a;
 }
