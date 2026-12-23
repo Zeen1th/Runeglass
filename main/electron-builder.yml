@@ -27,8 +27,18 @@ extraMetadata:
 nsis:
   artifactName: "Runeglass-Setup-${version}.${ext}"
   uninstallDisplayName: "Runeglass"
+  include: "build/installer/installer.nsh"
+  installerHeader: "build/installer/header-100.bmp"
+  installerSidebar: "build/installer/side-100.bmp"
+  uninstallerSidebar: "build/installer/side-100.bmp"
+  installerIcon: "build/icons/icon.ico"
+  uninstallerIcon: "build/icons/icon.ico"
+  # The wording is ours and English only, so the buttons are too.
+  installerLanguages: "en_US"
+  language: "1033"
   oneClick: false
-  allowToChangeInstallationDirectory: true
+  # Off because installer.nsh brings its own folder page.
+  allowToChangeInstallationDirectory: false
 portable:
   artifactName: "Runeglass-Portable-${version}.${ext}"
 win:

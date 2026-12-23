@@ -3,7 +3,11 @@
 A price overlay for Path of Exile 2. It is Exiled Exchange 2 plus one thing it lacks: prices for
 rewards that are only drawn on screen, such as the Runeshape Combinations panel.
 
-Press **F6** with the panel open. Prices appear beside each row and hide when you press F6 again,
+Point at a row of the panel and press **Ctrl + D**, as for any item. The same price card opens beside
+the panel. Skill gems are searched for at the level the row names. A random unique shows what one is
+usually worth and the best it could be.
+
+To see every row at once, press **F6** with the panel open. Prices appear beside each row and hide when you press F6 again,
 click, scroll, press Esc, leave the game, or after 20 seconds.
 
 | Label | Meaning |
@@ -35,17 +39,28 @@ items. Click a picture in it to take that item out.
 
 Exiled Exchange 2's other tools are hidden until Settings > General > Show extra tools is on.
 
-## Starting it
+## Installing it
 
-Double-click `Run Runeglass.bat` to start the newest build without installing it. It closes a copy
+Run `Runeglass-Setup-<version>.exe`. It needs no administrator rights and works on Windows 10 and 11.
+To update, run a newer one: settings are kept. Remove it from Windows' list of installed apps.
+
+- The file is not signed, so Windows may say it is from an unknown publisher. "More info" then "Run
+  anyway" continues.
+- Reading the panel needs Windows' English (United States) language. The app says so if it is missing.
+- Close Exiled Exchange 2 first, since both answer the same keys.
+- Settings > General > Start with Windows is off until you switch it on.
+
+While working on it, double-click `Run Runeglass.bat` to start the newest build without installing it. It closes a copy
 that is already open.
 
 ## What it does to the game
 
-Nothing. F6 takes one picture of the game window, as a screenshot tool would, and reads the text with
-Windows' own text recognition. It sends no input, reads no game memory and changes no game files.
-Pictures stay in memory and are never saved or sent. Item price checks work as they do in Exiled
-Exchange 2, which presses the game's own copy-item keys for you.
+It reads no game memory and changes no game files. F6 takes one picture of the game window, as a
+screenshot tool would, reads the text with Windows' own text recognition and sends no input. Pictures
+stay in memory and are never saved or sent.
+
+Ctrl + D works as in Exiled Exchange 2, which presses the game's own copy-item keys for you. When the
+game has no item to copy, it takes one picture as F6 does and reads the row at the mouse.
 
 ## Building
 
@@ -54,6 +69,8 @@ Needs Node 22, Rust with the MSVC tools, and Windows' English (United States) la
     cd reader   && cargo build --release
     cd renderer && npx npm@11 ci && npx vite build
     cd main     && npm ci && npm run build && npx electron-builder build --win
+
+The finished files are in `main/dist/v<version>`. The installer's look is in `main/build/installer`.
 
 Tests: `npx vitest run` in `renderer`, `cargo test` in `reader`.
 
