@@ -1,4 +1,5 @@
 import { ItemCategory, ParsedItem, ItemRarity } from "@/parser";
+import { anySourceIds } from "@/web/runeglass/stats/real-stats";
 import {
   ItemFilters,
   StatFilter,
@@ -826,7 +827,8 @@ export function createTradeRequest(
     );
   }
 
-  if (filters.fractured?.value === false) {
+  const anySource = filters.anySource && !filters.anySource.disabled;
+  if (filters.fractured?.value === false && !anySource) {
     propSet(
       query.filters,
       "misc_filters.filters.fractured_item.option",
@@ -1250,14 +1252,18 @@ export function createTradeRequest(
       continue;
     }
 
-    if (stat.tradeId.length === 1) {
-      qAnd.filters.push(tradeIdToQuery(stat.tradeId[0], stat));
+    const ids =
+      anySource && !stat.disabled
+        ? anySourceIds(stat, filters.anySource!.lean)
+        : stat.tradeId;
+    if (ids.length === 1) {
+      qAnd.filters.push(tradeIdToQuery(ids[0], stat));
     } else {
       query.stats.push({
         type: "count",
         value: { min: 1 },
         disabled: stat.disabled,
-        filters: stat.tradeId.map((id) => tradeIdToQuery(id, stat)),
+        filters: ids.map((id) => tradeIdToQuery(id, stat)),
       });
     }
   }

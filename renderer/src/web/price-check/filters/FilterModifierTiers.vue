@@ -1,12 +1,10 @@
 <template>
-  <div
-    v-if="tags.length"
-    class="flex items-center gap-x-1 text-xs leading-none"
+  <span
+    v-for="tag of tags"
+    :class="[$style.tier, $style[tag.type]]"
+    :title="t('filters.tier', [tag.tier])"
+    >T{{ tag.tier }}</span
   >
-    <span v-for="tag of tags" :class="$style[tag.type]">{{
-      t("filters.tier", [tag.tier])
-    }}</span>
-  </div>
 </template>
 
 <script lang="ts">
@@ -76,23 +74,17 @@ export default defineComponent({
 </script>
 
 <style lang="postcss" module>
-.tier-1,
-.tier-2,
-.not-tier-1,
-.tier-3-plus {
-  @apply rounded px-1;
+.tier {
+  margin-left: 0.375rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: #8d8069;
 }
 
 .tier-1 {
-  @apply bg-yellow-500 text-black;
+  color: #e6bd5c;
 }
 .tier-2 {
-  @apply -my-px border border-yellow-500 text-yellow-500;
-}
-.tier-3-plus {
-  @apply bg-gray-700 text-gray-300;
-}
-.not-tier-1 {
-  @apply -my-px border border-gray-600 bg-gray-700 text-gray-300;
+  color: #b99a54;
 }
 </style>

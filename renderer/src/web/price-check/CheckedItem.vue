@@ -18,62 +18,59 @@
     />
     <card-row
       v-if="hasStats"
-      :open="pane === 'stats'"
-      @toggle="pane = pane === 'stats' ? null : 'stats'"
+      :open="showStats"
+      @toggle="showStats = !showStats"
     >
-      {{ t("price_card.stats", [selectedStats, itemStats.length]) }}
+      {{ t("price_card.stats", [selectedStats, listedStats]) }}
     </card-row>
-    <div v-if="hasStats" v-show="pane === 'stats'" :class="$style.pane">
-      <filter-name :filters="itemFilters" :item="item" />
+    <div
+      v-if="hasStats"
+      v-show="showStats"
+      :class="[$style.pane, $style.stats]"
+    >
       <filters-block
-        ref="filtersComponent"
+        :filters="itemFilters"
+        :stats="itemStats"
+        :item="item"
+        :presets="presets"
+        @preset="selectPreset"
+        @submit="runSearch"
+      >
+        <template #name>
+          <filter-name :filters="itemFilters" :item="item" />
+        </template>
+      </filters-block>
+    </div>
+    <card-row :open="showOffers" @toggle="toggleOffers">
+      <template v-if="offerList && offerList.offers.length">
+        <template v-if="!showOffers">
+          <money-text
+            v-for="(offer, i) in offerList.offers.slice(0, 4)"
+            :key="i"
+            :value="money.showOffer(offer)"
+          />
+        </template>
+        <span :class="showOffers || 'ml-auto'">{{
+          t("price_card.for_sale", [offerList.total])
+        }}</span>
+      </template>
+      <template v-else>{{ t("price_card.offers") }}</template>
+    </card-row>
+    <div v-show="showOffers" :class="$style.pane">
+      <filters-block
+        v-if="!hasStats"
+        class="mb-2"
         :filters="itemFilters"
         :stats="itemStats"
         :item="item"
         :presets="presets"
         @preset="selectPreset"
         @submit="doSearch = true"
-      />
-      <div
-        v-if="!doSearch"
-        class="flex w-40"
-        @mouseenter="handleSearchMouseenter"
       >
-        <button class="btn" @click="doSearch = true" style="min-width: 5rem">
-          {{ t("Search") }}
-        </button>
-      </div>
-    </div>
-    <card-row :open="pane === 'offers'" @toggle="toggleOffers">
-      <template v-if="offerList && offerList.offers.length">
-        <money-text
-          v-for="(offer, i) in offerList.offers.slice(0, 4)"
-          :key="i"
-          :value="money.showOffer(offer)"
-        />
-        <span class="ml-auto">{{
-          t("price_card.for_sale", [offerList.total])
-        }}</span>
-      </template>
-      <template v-else>{{ t("price_card.offers") }}</template>
-    </card-row>
-    <div v-show="pane === 'offers'" :class="$style.pane">
-      <template v-if="!hasStats">
-        <filter-name
-          v-if="!item.stackSize"
-          :filters="itemFilters"
-          :item="item"
-        />
-        <filters-block
-          ref="filtersComponent"
-          :filters="itemFilters"
-          :stats="itemStats"
-          :item="item"
-          :presets="presets"
-          @preset="selectPreset"
-          @submit="doSearch = true"
-        />
-      </template>
+        <template v-if="!item.stackSize" #name>
+          <filter-name :filters="itemFilters" :item="item" />
+        </template>
+      </filters-block>
       <price-trend :item="item" :filters="itemFilters" />
       <div
         v-if="wait !== null && summary.state !== 'loading'"
@@ -85,12 +82,16 @@
         v-if="tradeAPI === 'trade' && doSearch"
         v-show="wait === null"
         ref="tradeService"
+        :class="hasStats && $style.short"
         :filters="itemFilters"
         :stats="itemStats"
         :item="item"
         @offers="offerList = $event"
         @failed="handleFailed"
       />
+      <div v-if="hasStats && offerList?.total === 0" class="py-2">
+        {{ t("price_card.widen") }}
+      </div>
       <trade-bulk
         v-if="tradeAPI === 'bulk' && doSearch"
         v-show="wait === null"
@@ -101,9 +102,15 @@
         @failed="handleFailed"
       />
       <div v-if="!doSearch" class="flex items-center justify-between">
-        <button class="btn" @click="doSearch = true" style="min-width: 5rem">
+        <button
+          v-if="summary.state !== 'changed'"
+          class="btn"
+          @click="doSearch = true"
+          style="min-width: 5rem"
+        >
           {{ t("Search") }}
         </button>
+        <span v-else></span>
         <trade-links v-if="tradeAPI === 'trade'" :get-link="makeTradeLink" />
       </div>
       <item-check-links
@@ -127,7 +134,6 @@ import {
   nextTick,
   onUnmounted,
   computed,
-  ComponentPublicInstance,
 } from "vue";
 import { useI18n } from "vue-i18n";
 import { ItemRarity, ParsedItem } from "@/parser";
@@ -212,7 +218,9 @@ export default defineComponent({
 
     const { findPriceByQuery, initialLoading } = usePoeninja();
     const money = useMoney();
-    const pane = ref<"stats" | "offers" | null>(null);
+    /** Stays the way the player left it, unless the item needs a stat to be picked. */
+    const showStats = ref(true);
+    const showOffers = ref(true);
     const offerList = shallowRef<OfferList | null>(null);
     const searchFailed = ref(false);
     const edited = ref(false);
@@ -255,7 +263,15 @@ export default defineComponent({
       return inDivines && { history: inDivines, currency: "div" as Shown };
     });
     const selectedStats = computed(
-      () => itemStats.value.filter((stat) => !stat.disabled).length,
+      () =>
+        itemStats.value.filter((stat) => !stat.disabled && !stat.not).length,
+    );
+    /** Those that are shown, and hidden ones that were picked anyway. */
+    const listedStats = computed(
+      () =>
+        itemStats.value.filter(
+          (stat) => !stat.not && (!stat.hidden || !stat.disabled),
+        ).length,
     );
     /** The cheapest item of this kind says nothing about one with its own stats. */
     const needsStats = computed(
@@ -269,8 +285,6 @@ export default defineComponent({
 
     // TradeListing.vue OR TradeBulk.vue
     const tradeService = ref<{ execSearch(): void } | null>(null);
-    // FiltersBlock.vue
-    const filtersComponent = ref<ComponentPublicInstance>(null!);
 
     watch(
       () => props.item,
@@ -296,6 +310,7 @@ export default defineComponent({
               : widget.value.defaultCurrency,
           listingType: widget.value.listingType,
           defaultAllSelected: widget.value.defaultAllSelected,
+          anySource: widget.value.anySource,
         });
 
         if (
@@ -309,7 +324,8 @@ export default defineComponent({
         offerList.value = null;
         searchFailed.value = false;
         edited.value = false;
-        pane.value = needsStats.value ? "stats" : "offers";
+        if (needsStats.value) showStats.value = true;
+        showOffers.value = !needsStats.value;
 
         tradeAPI.value = apiToSatisfySearch(
           props.item,
@@ -367,7 +383,20 @@ export default defineComponent({
     );
 
     watch(
-      () => [props.item, JSON.stringify(itemFilters.value.trade)],
+      () => itemFilters.value.anySource?.disabled,
+      (disabled) => {
+        if (disabled !== undefined) widget.value.anySource = !disabled;
+      },
+    );
+
+    watch(
+      () => [
+        props.item,
+        JSON.stringify([
+          itemFilters.value.trade,
+          itemFilters.value.anySource ?? null,
+        ]),
+      ],
       (curr, prev) => {
         const cItem = curr[0];
         const pItem = prev[0];
@@ -390,20 +419,6 @@ export default defineComponent({
         props.item.info.unique == null
       );
     });
-
-    function handleSearchMouseenter(e: MouseEvent) {
-      if (
-        (filtersComponent.value.$el as HTMLElement).contains(
-          e.relatedTarget as HTMLElement,
-        )
-      ) {
-        doSearch.value = true;
-
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur();
-        }
-      }
-    }
 
     const count = computed(() => {
       const found = offerList.value;
@@ -445,8 +460,8 @@ export default defineComponent({
     }
 
     function toggleOffers() {
-      pane.value = pane.value === "offers" ? null : "offers";
-      if (pane.value === "offers") doSearch.value = true;
+      showOffers.value = !showOffers.value;
+      if (showOffers.value) doSearch.value = true;
     }
 
     /** Seconds until the trade site allows the next search, which then starts by itself. */
@@ -461,7 +476,7 @@ export default defineComponent({
       wait.value = waitTime(error);
       searchFailed.value = error !== null && wait.value === null;
       // The list holds the reason and the way to try again.
-      if (searchFailed.value) pane.value = "offers";
+      if (searchFailed.value) showOffers.value = true;
       if (wait.value === null) return;
       countdown = setInterval(() => {
         wait.value! -= 1;
@@ -490,23 +505,23 @@ export default defineComponent({
       doSearch,
       tradeAPI,
       tradeService,
-      filtersComponent,
       look,
       week,
       count,
       summary,
-      pane,
+      showStats,
+      showOffers,
       money,
       offerList,
       wait,
       handleFailed,
       selectedStats,
+      listedStats,
       hasStats: computed(() => itemStats.value.length > 0),
       addToTotal,
       toggleOffers,
       runSearch,
       noUniqueSelection,
-      handleSearchMouseenter,
       presets: computed(() =>
         presets.value.presets.map((preset) => ({
           id: preset.id,
@@ -539,5 +554,15 @@ export default defineComponent({
   overflow-x: hidden;
   overflow-y: auto;
   background: #17120c;
+}
+
+.stats {
+  flex-shrink: 0.5;
+  padding: 0.5rem 0.75rem 0.375rem;
+}
+
+/* The cheapest few are enough next to the stats, the rest is a scroll away. */
+.short {
+  max-height: 11.5rem;
 }
 </style>

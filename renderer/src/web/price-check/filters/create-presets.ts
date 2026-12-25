@@ -10,13 +10,14 @@ import { sumStatsByModType } from "@/parser/modifiers";
 import { ItemCategory, ItemRarity, ParsedItem } from "@/parser";
 import type { FilterPreset } from "./interfaces";
 import { createUniquePresets, PRESET_UNIQUES } from "./create-unique-filters";
-import { hasCraftingValue, likelyFinishedItem } from "./common";
+import { createRealStats, hasSources } from "@/web/runeglass/stats/real-stats";
 
 const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V"];
 
 type CreatePresetsOptions = Omit<CreateFiltersOptions, "exact"> & {
   searchStatRange: number;
   defaultAllSelected: boolean;
+  anySource?: boolean;
 };
 
 export function createPresets(
@@ -61,7 +62,10 @@ export function createPresets(
         {
           id: "filters.preset_exact",
           filters: createFilters(item, { ...opts, exact: true }),
-          stats: createExactStatFilters(item, item.statsByType, opts),
+          stats: createExactStatFilters(item, item.statsByType, {
+            ...opts,
+            defaultAllSelected: true,
+          }),
         },
       ],
     };
@@ -93,18 +97,34 @@ export function createPresets(
   //   );
   // }
 
-  if (likelyFinishedItem(item) || !hasCraftingValue(item)) {
-    return { active: pseudoPreset.id, presets: [pseudoPreset] };
+  const realPreset: FilterPreset = {
+    id: "filters.preset_base_item",
+    filters: createFilters(item, {
+      ...opts,
+      exact: item.rarity !== ItemRarity.Unique,
+    }),
+    stats: createRealStats(item, opts),
+  };
+  // Its stats already say what the item is worth, whatever level it dropped at.
+  if (
+    item.rarity === ItemRarity.Rare &&
+    realPreset.filters.itemLevel &&
+    !item.isVeiled
+  ) {
+    realPreset.filters.itemLevel.disabled = true;
+  }
+  if (hasSources(realPreset.stats)) {
+    realPreset.filters.anySource = { disabled: opts.anySource === false };
   }
 
-  const baseItemPreset: FilterPreset = {
-    id: "filters.preset_base_item",
-    filters: createFilters(item, { ...opts, exact: true }),
-    stats: createExactStatFilters(item, item.statsByType, opts),
-  };
-
+  // Currency, gems and the like have no stats to pick.
+  if (!realPreset.stats.length) {
+    return { active: pseudoPreset.id, presets: [pseudoPreset] };
+  }
   return {
-    active: pseudoPreset.id,
-    presets: [pseudoPreset, baseItemPreset],
+    active: realPreset.id,
+    presets: pseudoPreset.stats.length
+      ? [realPreset, pseudoPreset]
+      : [realPreset],
   };
 }

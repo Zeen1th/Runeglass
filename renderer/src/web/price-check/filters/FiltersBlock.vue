@@ -1,7 +1,8 @@
 <template>
   <div>
-    <div class="flex justify-between">
-      <div class="flex flex-wrap items-center gap-2 pb-3">
+    <div class="flex items-start justify-between gap-1">
+      <div :class="$style.chips">
+        <slot name="name" />
         <filter-btn-numeric
           v-if="filters.socketNumber"
           :filter="filters.socketNumber"
@@ -64,8 +65,15 @@
           :filter="filters.itemLevel"
           :name="t('item.item_level')"
         />
+        <filter-btn-logical
+          v-if="filters.anySource"
+          checkbox
+          :filter="filters.anySource"
+          text="filters.any_source"
+          :title="t('filters.any_source_hint')"
+        />
         <filter-btn-numeric
-          v-if="filters.requires?.level"
+          v-if="filters.requires?.level && isChipShown(filters.requires.level)"
           :filter="filters.requires?.level"
           :name="t('item.requires_level')"
         />
@@ -80,7 +88,7 @@
           :name="t('item.white_sockets')"
         />
         <filter-btn-numeric
-          v-if="filters.augmentSockets"
+          v-if="filters.augmentSockets && isChipShown(filters.augmentSockets)"
           :filter="filters.augmentSockets"
           :name="t('item.augment_sockets')"
         />
@@ -90,7 +98,7 @@
           :name="t('item.gem_level')"
         />
         <filter-btn-numeric
-          v-if="filters.quality"
+          v-if="filters.quality && isChipShown(filters.quality)"
           :filter="filters.quality"
           :name="t('item.quality')"
         />
@@ -152,13 +160,13 @@
       </div>
       <div
         v-if="showItemEditor !== 'none'"
-        class="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-gray-500 bg-gray-900"
+        class="flex h-6 w-6 shrink-0 items-center justify-center bg-gray-900"
       >
         <popover :delay="[0, 500]" placement="right">
           <template #target>
             <i
               v-if="canHaveCatalyst && !currentCatalyst"
-              class="fas fa-question-circle text-xl text-gray-400" />
+              class="fas fa-question-circle text-gray-400" />
             <img
               v-else-if="currentCatalyst"
               :src="currentCatalyst.icon"
@@ -178,26 +186,7 @@
       </div>
     </div>
     <!-- Handled parse error -->
-    <div
-      v-if="!statsVisibility.disabled && hasStats"
-      class="mb-4"
-      :class="presets.length > 1 ? 'mt-1' : 'mt-4'"
-    >
-      <div class="flex" v-if="presets.length > 1">
-        <div class="w-5 border-b border-gray-700" />
-        <div
-          class="flex divide-x overflow-hidden rounded-t border-l border-r border-t border-gray-700"
-        >
-          <button
-            v-for="preset in presets"
-            :class="[$style.presetBtn, { [$style.active]: preset.active }]"
-            @click="selectPreset(preset.id)"
-          >
-            {{ t(preset.id) }}
-          </button>
-        </div>
-        <div class="flex-1 border-b border-gray-700" />
-      </div>
+    <div v-if="!statsVisibility.disabled && hasStats" class="mt-1.5">
       <form @submit.prevent="handleStatsSubmit">
         <filter-modifier
           v-for="filter of filteredStats"
@@ -249,18 +238,19 @@
         </template>
         <input type="submit" class="hidden" />
       </form>
-      <div class="flex gap-x-4">
+      <div :class="$style.options">
+        <ui-toggle v-if="hasHidden || showHidden" v-model="showHidden">{{
+          t(hiddenLabel)
+        }}</ui-toggle>
         <ui-toggle
-          v-if="filteredStats.length !== stats.length"
-          v-model="showHidden"
-          class="pt-2 text-gray-400"
-          >{{ t(hiddenLabel) }}</ui-toggle
+          v-if="presets.length > 1"
+          :model-value="presets[1].active"
+          @update:model-value="selectPreset(presets[$event ? 1 : 0].id)"
+          >{{ t(presets[1].id) }}</ui-toggle
         >
-        <ui-toggle
-          v-model="showFilterSources"
-          class="ml-auto pt-2 text-gray-400"
-          >{{ t("filters.mods_toggle") }}</ui-toggle
-        >
+        <ui-toggle v-model="showFilterSources" class="ml-auto">{{
+          t("filters.mods_toggle")
+        }}</ui-toggle>
       </div>
     </div>
   </div>
@@ -282,7 +272,7 @@ import FilterModifier from "./FilterModifier.vue";
 import FilterBtnNumeric from "./FilterBtnNumeric.vue";
 import FilterBtnLogical from "./FilterBtnLogical.vue";
 import UnknownModifier from "./UnknownModifier.vue";
-import { ItemFilters, StatFilter } from "./interfaces";
+import { FilterNumeric, ItemFilters, StatFilter } from "./interfaces";
 import {
   ParsedItem,
   ItemRarity,
@@ -395,6 +385,11 @@ export default defineComponent({
 
     const { t } = useI18n();
 
+    /** Next to the real stats these only take up room, so they wait with the hidden ones. */
+    function isChipShown(filter: FilterNumeric) {
+      return showHidden.value || !filter.disabled || !props.filters.anySource;
+    }
+
     return {
       t,
       statsVisibility,
@@ -410,6 +405,16 @@ export default defineComponent({
           return props.stats.filter((s) => !s.hidden);
         }
       }),
+      hasHidden: computed(
+        () =>
+          props.stats.some((stat) => stat.hidden && !stat.not) ||
+          [
+            props.filters.requires?.level,
+            props.filters.augmentSockets,
+            props.filters.quality,
+          ].some((filter) => filter && !isChipShown(filter)),
+      ),
+      isChipShown,
       showUnknownMods,
       hasStats: computed(
         () =>
@@ -476,21 +481,23 @@ export default defineComponent({
 </script>
 
 <style lang="postcss" module>
-.presetBtn {
-  @apply border-gray-700 bg-gray-800;
-  @apply px-2;
-  min-width: 3rem;
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
 
-  &:hover {
-    @apply bg-gray-700;
-  }
+.options {
+  display: flex;
+  gap: 0.875rem;
+  padding-top: 0.25rem;
+  font-size: 0.8125rem;
+  color: #8d8069;
 
-  &.active {
-    background: linear-gradient(
-      to bottom,
-      theme("colors.gray.900"),
-      theme("colors.gray.800")
-    );
+  button:hover {
+    color: #f8efdc;
   }
 }
 </style>

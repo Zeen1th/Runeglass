@@ -24,8 +24,18 @@ usual price, then the best one.
 
 Ctrl + D over an item shows a small card beside it: its picture, name and the price of one. For a stack,
 the small text beside the price says how many you have and what they are worth together. `~` marks an
-estimate, the middle of the ten cheapest offers. The offers are open below it; click the stats row to
-change what is searched for.
+estimate, the middle of the ten cheapest offers.
+
+Below are the item's own stats and the offers, both open. Click a heading to fold it away; it stays that
+way for the next item. The search looks for every stat of the item, on the same base:
+
+- The number beside a stat is the least a match must have, by default up to 10% under the item's roll
+  (Settings > Price check) and never under its tier. `≤` marks the few stats that are better low.
+- Asking for every stat can find nothing. Untick those that do not matter, then press Search.
+- **Any source**, beside the item level, finds a stat whether it was rolled, crafted, desecrated or
+  fractured. Switched off, it has to come from the same place as on the item. The choice is remembered.
+- **Hidden** holds runes and anointments, which a buyer can swap, and the socket and quality filters.
+- **Pseudo** goes back to totals, such as DPS or all resistances together.
 
 The graph shows the last seven days and whether the price went up or down, in the currency the price is
 shown in. Point at it to read a day. Rares have none, since no two are alike.

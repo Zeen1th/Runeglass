@@ -48,6 +48,11 @@ export interface ItemFilters {
   fractured?: {
     value: boolean;
   };
+  /** Find stats wherever they came from: rolled, crafted, desecrated or fractured. */
+  anySource?: {
+    disabled: boolean;
+    lean?: boolean;
+  };
   mirrored?: {
     disabled: boolean;
   };

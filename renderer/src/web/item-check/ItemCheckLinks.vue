@@ -1,14 +1,16 @@
 <template>
   <div
-    class="flex items-center gap-1 py-1"
-    :class="{
-      'bg-gray-900': native,
-    }"
+    class="flex items-center"
+    :class="native ? 'gap-1 bg-gray-900 py-1' : $style.plain"
   >
-    <button class="btn flex-1" @click="openWiki">wiki</button>
-    <button class="btn flex-1" @click="openPoedb">poedb</button>
-    <button class="btn flex-1" @click="openFilterBlade">filter</button>
-    <button v-if="showCoE" class="btn flex-1" @click="openCoE">CoE</button>
+    <button :class="native && 'btn flex-1'" @click="openWiki">wiki</button>
+    <button :class="native && 'btn flex-1'" @click="openPoedb">poedb</button>
+    <button :class="native && 'btn flex-1'" @click="openFilterBlade">
+      filter
+    </button>
+    <button v-if="showCoE" :class="native && 'btn flex-1'" @click="openCoE">
+      CoE
+    </button>
     <template v-if="native">
       <i class="fa-solid fa-ellipsis-vertical text-gray-600"></i>
       <button class="btn flex-1 whitespace-nowrap" @click="stashSearch">
@@ -66,3 +68,15 @@ const showCoE = computed(() => {
 
 const showPrice = computed(() => props.item.note);
 </script>
+
+<style lang="postcss" module>
+.plain {
+  gap: 0.875rem;
+  font-size: 0.8125rem;
+  color: #8d8069;
+
+  button:hover {
+    color: #f8efdc;
+  }
+}
+</style>

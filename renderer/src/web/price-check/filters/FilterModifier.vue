@@ -5,155 +5,97 @@
         <source-info :source="source" :filter="filter" />
       </div>
     </div>
-    <div class="flex min-w-0 flex-1 flex-col">
-      <div class="flex items-baseline justify-between pb-px">
-        <button
-          class="flex min-w-0 items-baseline text-left"
-          @click="toggleFilter"
-          type="button"
-        >
+    <div class="min-w-0 flex-1">
+      <div class="flex items-start gap-x-1.5">
+        <button :class="$style.stat" @click="toggleFilter" type="button">
           <i
-            class="w-5"
-            :class="{
-              'far fa-square text-gray-500': isDisabled,
-              'fas fa-check-square': !isDisabled,
-            }"
+            :class="[
+              $style.check,
+              isDisabled ? 'far fa-square' : 'fas fa-check-square',
+              isDisabled && $style.off,
+            ]"
           ></i>
-          <div
-            class="search-text relative mr-1 flex min-w-0 flex-1"
-            style="line-height: 1rem"
-          >
-            <span class="truncate"
-              ><item-modifier-text
-                :text="showShortText ? shortText : text"
-                :roll="roll?.value"
-            /></span>
-            <span class="search-text-full whitespace-pre-wrap"
-              ><item-modifier-text :text="text" :roll="roll?.value"
-            /></span>
-          </div>
-        </button>
-        <div class="flex items-baseline gap-x-1">
-          <div
-            v-if="showAugmentNotice"
-            :class="$style['qualityLabel']"
-            class="self-center"
-          >
-            <img
-              :src="
-                showAugmentNotice === '%NOT_FOUND%'
-                  ? '/images/404.png'
-                  : showAugmentNotice
-              "
-              class="h-5 min-h-5 w-5 min-w-5"
-            />
-          </div>
-          <div v-if="showQ20Notice" :class="$style['qualityLabel']">
-            {{ t("item.prop_quality", [calcQuality]) }}
-          </div>
-          <div class="flex gap-x-px">
-            <input
-              :class="$style['rollInput']"
-              :placeholder="t('min')"
-              :min="roll?.bounds?.min"
-              :max="roll?.bounds?.max"
-              :step="changeStep"
-              type="number"
-              v-if="showInputs"
-              ref="inputMinEl"
-              v-model.number="inputMin"
-              @focus="inputFocus($event, 'min')"
-              @mousedown.right.prevent="clearInput($event, 'min')"
-              @mousewheel.stop
-            />
-            <input
-              :class="$style['rollInput']"
-              :placeholder="t('max')"
-              :min="roll?.bounds?.min"
-              :max="roll?.bounds?.max"
-              :step="changeStep"
-              type="number"
-              v-if="showInputs"
-              ref="inputMaxEl"
-              v-model.number="inputMax"
-              @focus="inputFocus($event, 'max')"
-              @mousedown.right.prevent="clearInput($event, 'max')"
-              @mousewheel.stop
-            />
-          </div>
-        </div>
-      </div>
-      <div class="flex">
-        <div class="flex w-5 items-start">
-          <ui-popover
-            v-if="isHidden"
-            tag-name="div"
-            class="flex"
-            placement="right-start"
-            boundary="#price-card"
-          >
-            <template #target>
-              <span class="cursor-pointer text-xs leading-none text-gray-600">
-                <i
-                  class="fas fa-eye-slash"
-                  :class="{ 'faa-ring': !isDisabled }"
-                ></i>
-              </span>
-            </template>
-            <template #content>
-              <div style="max-width: 18.5rem">{{ hiddenReason }}</div>
-            </template>
-          </ui-popover>
-        </div>
-
-        <div class="flex flex-1 flex-col gap-1">
-          <div class="flex flex-1 items-start gap-x-2">
-            <span v-if="showTag" :class="[$style['tag'], $style[`tag-${tag}`]]"
+          <span :class="[$style.text, isDisabled && $style.off]"
+            ><item-modifier-text
+              :text="showShortText ? shortText : text"
+              :roll="roll?.value" /><span
+              v-if="showTag"
+              :class="[$style.tag, $style[`tag-${tag}`]]"
               >{{ t(`filters.tag_${tag.replace("-", "_")}`)
               }}{{
                 filter.sources.length > 1 ? ` x ${filter.sources.length}` : null
               }}</span
-            >
-            <filter-modifier-tiers :filter="filter" :item="item" />
-            <filter-modifier-item-has-empty
-              :filter="filter"
-              v-if="tradeId === 'item.has_empty_modifier'"
-            />
-          </div>
-          <filter-modifier-item-is-elemental
-            :filter="filter"
-            v-if="tradeId === 'item.elemental_dps'"
-          />
-        </div>
-
-        <stat-roll-slider
-          v-if="roll && roll.bounds"
-          class="mr-4"
-          style="width: 12.5rem"
-          v-model="sliderValue"
-          :roll="roll.value"
-          :dp="roll.dp"
-          :bounds="roll.bounds"
+            ><filter-modifier-tiers :filter="filter" :item="item"
+          /></span>
+        </button>
+        <ui-popover
+          v-if="isHidden"
+          tag-name="div"
+          class="flex self-center"
+          placement="right-start"
+          boundary="#price-card"
+        >
+          <template #target>
+            <i
+              class="fas fa-eye-slash cursor-pointer text-xs text-gray-600"
+            ></i>
+          </template>
+          <template #content>
+            <div style="max-width: 18.5rem">{{ hiddenReason }}</div>
+          </template>
+        </ui-popover>
+        <img
+          v-if="showAugmentNotice"
+          :src="
+            showAugmentNotice === '%NOT_FOUND%'
+              ? '/images/404.png'
+              : showAugmentNotice
+          "
+          class="h-5 w-5 shrink-0"
         />
-        <div style="width: calc(2 * 3rem + 1px)" />
+        <span v-if="showQ20Notice" :class="$style.quality">{{
+          t("item.prop_quality", [calcQuality])
+        }}</span>
+        <label
+          v-if="showInputs"
+          :class="[$style.bound, isDisabled && $style.off]"
+          :title="rollRange"
+          ><span class="font-sans">{{ boundSign }}</span
+          ><input
+            :aria-label="t(bound)"
+            :min="roll?.bounds?.min"
+            :max="roll?.bounds?.max"
+            :step="changeStep"
+            type="number"
+            v-model.number="boundValue"
+            @focus="inputFocus"
+            @mousedown.right.prevent="clearInput"
+            @mousewheel.stop
+        /></label>
       </div>
+      <filter-modifier-item-has-empty
+        class="pl-5 pt-1"
+        :filter="filter"
+        v-if="tradeId === 'item.has_empty_modifier'"
+      />
+      <filter-modifier-item-is-elemental
+        class="pl-5 pt-1"
+        :filter="filter"
+        v-if="tradeId === 'item.elemental_dps'"
+      />
     </div>
-    <div class="flex flex-col">
-      <modifier-anointment :filter="filter" v-if="filter.oils" />
-    </div>
+    <modifier-anointment :filter="filter" v-if="filter.oils" />
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent, PropType, computed, ref, nextTick } from "vue";
+import { defineComponent, PropType, computed, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 import UiPopover from "@/web/ui/Popover.vue";
-import StatRollSlider from "../../ui/StatRollSlider.vue";
 import ItemModifierText from "../../ui/ItemModifierText.vue";
 import ModifierAnointment from "./FilterModifierAnointment.vue";
 import FilterModifierItemHasEmpty from "./FilterModifierItemHasEmpty.vue";
 import FilterModifierTiers from "./FilterModifierTiers.vue";
-import { AppConfig } from "@/web/Config";
 import {
   ItemCategory,
   itemIsModifiable,
@@ -172,7 +114,6 @@ export default defineComponent({
     FilterModifierItemHasEmpty,
     FilterModifierTiers,
     SourceInfo,
-    StatRollSlider,
     UiPopover,
     FilterModifierItemIsElemental,
   },
@@ -195,14 +136,14 @@ export default defineComponent({
     const showTag = computed(
       () =>
         props.filter.tag !== FilterTag.Property &&
+        props.filter.tag !== FilterTag.Explicit &&
         props.filter.tradeId[0] !== "item.has_empty_modifier" &&
         props.item.info.refName !== "Chronicle of Atzoatl" &&
         props.item.info.refName !== "Mirrored Tablet" &&
         props.item.info.refName !== "Filled Coffin" &&
         !(
           props.item.rarity === ItemRarity.Unique &&
-          (props.filter.tag === FilterTag.Explicit ||
-            props.filter.tag === FilterTag.Pseudo)
+          props.filter.tag === FilterTag.Pseudo
         ),
     );
 
@@ -227,57 +168,41 @@ export default defineComponent({
 
     const calcQuality = computed(() => Math.max(20, props.item.quality || 0));
 
-    const inputMinEl = ref<HTMLInputElement | null>(null);
-    const inputMaxEl = ref<HTMLInputElement | null>(null);
-
-    const sliderValue = computed<Array<number | "" | undefined>>({
-      get() {
-        const roll = props.filter.roll!;
-        return [roll.min, roll.max];
-      },
+    /**
+     * The end of the roll that matters: at least this much, or at most for stats that are better low.
+     * Kept from when the stat was first shown, so clearing the box does not turn it around.
+     */
+    const bound = computed<"min" | "max">(() => {
+      const { roll } = props.filter;
+      return roll && roll.min === undefined && roll.max !== undefined
+        ? "max"
+        : "min";
+    });
+    const isExact = computed(() => {
+      const { roll } = props.filter;
+      return typeof roll?.max === "number" && typeof roll.min === "number";
+    });
+    const boundValue = computed<number | "">({
+      get: () => props.filter.roll![bound.value] ?? "",
       set(value) {
-        if (typeof value[0] === "number") {
-          props.filter.roll!.min = value[0];
-          nextTick(() => {
-            inputMinEl.value!.focus();
-          });
-        } else if (typeof value[1] === "number") {
-          props.filter.roll!.max = value[1];
-          nextTick(() => {
-            inputMaxEl.value!.focus();
-          });
-        }
-        props.filter.disabled = false;
+        const roll = props.filter.roll!;
+        if (isExact.value) roll.max = value;
+        roll[bound.value] = value;
       },
     });
 
-    function inputFocus(e: FocusEvent, type: "min" | "max") {
+    function inputFocus(e: FocusEvent) {
       const target = e.target as HTMLInputElement;
       if (target.value === "") {
-        if (type === "max") {
-          props.filter.roll!.max = props.filter.roll!.default.max;
-        } else if (type === "min") {
-          props.filter.roll!.min = props.filter.roll!.default.min;
-        }
-        nextTick(() => {
-          target.select();
-        });
-      } else {
-        target.select();
+        boundValue.value = props.filter.roll!.default[bound.value];
       }
+      nextTick(() => target.select());
       props.filter.disabled = false;
     }
 
-    function clearInput(e: MouseEvent, which: "min" | "max") {
-      const target = e.target as HTMLInputElement;
-
-      if (which === "min") {
-        inputMin.value = "";
-      } else {
-        inputMax.value = "";
-      }
-
-      target.focus();
+    function clearInput(e: MouseEvent) {
+      boundValue.value = "";
+      (e.target as HTMLInputElement).focus();
     }
 
     function toggleFilter(e: MouseEvent) {
@@ -300,25 +225,6 @@ export default defineComponent({
       }
     });
 
-    const inputMin = computed({
-      // this can be undefined
-      get(): number | "" {
-        return props.filter.roll!.min!;
-      },
-      set(value: "" | number) {
-        props.filter.roll!.min = value;
-      },
-    });
-    const inputMax = computed({
-      // this can be undefined
-      get(): number | "" {
-        return props.filter.roll!.max!;
-      },
-      set(value: "" | number) {
-        props.filter.roll!.max = value;
-      },
-    });
-
     const { t } = useI18n();
 
     return {
@@ -327,18 +233,21 @@ export default defineComponent({
       showAugmentNotice,
       showQ20Notice,
       calcQuality,
-      inputMinEl,
-      inputMaxEl,
-      sliderValue,
-      inputMin,
-      inputMax,
+      bound,
+      boundSign: computed(() =>
+        isExact.value ? "=" : bound.value === "min" ? "\u2265" : "\u2264",
+      ),
+      boundValue,
+      rollRange: computed(() => {
+        const bounds = props.filter.roll?.bounds;
+        return bounds && `${bounds.min}\u2013${bounds.max}`;
+      }),
       tag: computed(() => props.filter.tag),
       // TODO: change
       changeStep: computed(() => (props.filter.roll!.dp ? 0.01 : 1)),
       showInputs: computed(
         () => props.filter.roll != null && !props.filter.oils,
       ),
-      fontSize: computed(() => AppConfig().fontSize),
       isDisabled: computed(() => props.filter.disabled),
       shortText: computed(() => {
         if (
@@ -400,46 +309,76 @@ export default defineComponent({
 
 <style lang="postcss" module>
 .filter {
-  @apply py-2;
-  @apply border-b border-gray-700;
-  display: flex;
   position: relative;
+  display: flex;
+  padding: 0.1875rem 0;
 }
 
-.rollInput {
-  @apply bg-gray-900;
-  @apply text-gray-300;
-  @apply text-center;
-  @apply w-12;
-  @apply px-1;
-  @apply border border-transparent;
+.stat {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  min-width: 0;
+  text-align: left;
 
-  &:first-child {
-    @apply rounded-l;
-  }
-  &:last-child {
-    @apply rounded-r;
-  }
-
-  &::placeholder {
-    @apply text-gray-600;
-    font-size: 0.8125rem;
-  }
-
-  /* &:not(:placeholder-shown) { @apply border-gray-600; } */
-
-  &:focus {
-    @apply border-gray-500;
-    cursor: none;
+  &:hover .check {
+    color: #f8efdc;
   }
 }
 
-.qualityLabel {
-  @apply text-gray-500;
-  @apply border border-gray-700;
-  @apply rounded;
-  @apply px-2;
-  @apply text-center;
+.check {
+  flex: none;
+  width: 1.25rem;
+  color: #e6bd5c;
+
+  &.off {
+    color: #8d8069;
+  }
+}
+
+.text {
+  font-size: 0.875rem;
+  line-height: 1.1875rem;
+  overflow-wrap: anywhere;
+}
+
+.text.off,
+.bound.off {
+  opacity: 0.55;
+}
+
+.bound {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 3.5rem;
+  height: 1.1875rem;
+  padding-left: 0.3125rem;
+  font-size: 0.875rem;
+  color: #8d8069;
+  background: #0f0c08;
+
+  input {
+    width: 100%;
+    min-width: 0;
+    padding-right: 0.3125rem;
+    text-align: right;
+    color: #f8efdc;
+    background: transparent;
+  }
+  &:hover {
+    box-shadow: inset 0 0 0 1px #4c4231;
+  }
+  &:focus-within {
+    box-shadow: inset 0 0 0 1px #e6bd5c;
+  }
+}
+
+.quality {
+  flex: none;
+  font-size: 0.75rem;
+  line-height: 1.1875rem;
+  color: #8d8069;
 }
 
 .mods {
@@ -463,149 +402,35 @@ export default defineComponent({
 }
 
 .tag {
-  @apply px-1;
-  @apply rounded;
-  @apply text-xs;
-  line-height: 1;
-}
-.tag-variant {
-  @apply bg-yellow-700 text-yellow-100;
-}
-.tag-eldritch {
-  background: linear-gradient(
-    to right,
-    theme("colors.red.700"),
-    theme("colors.blue.700")
-  );
-}
-.tag-explicit-shaper,
-.tag-explicit-elder,
-.tag-explicit-crusader,
-.tag-explicit-hunter,
-.tag-explicit-redeemer,
-.tag-explicit-warlord,
-.tag-explicit-delve,
-.tag-explicit-veiled,
-.tag-explicit-incursion {
-  display: flex;
-  align-items: center;
-  @apply -mx-1 gap-x-0.5 pl-0.5 text-gray-600;
-  text-shadow: 0 0 4px theme("colors.gray.900");
-
-  &::before {
-    background-size: contain;
-    @apply -my-5 h-5 w-5;
-    content: "";
-  }
-}
-.tag-explicit-shaper::before {
-  background-image: url("/images/influence-Shaper.png");
-}
-.tag-explicit-elder::before {
-  background-image: url("/images/influence-Elder.png");
-}
-.tag-explicit-crusader::before {
-  background-image: url("/images/influence-Crusader.png");
-}
-.tag-explicit-hunter::before {
-  background-image: url("/images/influence-Hunter.png");
-}
-.tag-explicit-redeemer::before {
-  background-image: url("/images/influence-Redeemer.png");
-}
-.tag-explicit-warlord::before {
-  background-image: url("/images/influence-Warlord.png");
-}
-.tag-explicit-delve::before {
-  background-image: url("/images/delve.png");
-}
-.tag-explicit-veiled::before {
-  background-image: url("/images/veiled.png");
-}
-.tag-explicit-incursion::before {
-  background-image: url("/images/incursion.png");
-}
-
-.tag-corrupted {
-  @apply bg-red-700 text-red-100;
+  margin-left: 0.375rem;
+  font-size: 0.75rem;
+  text-transform: lowercase;
+  white-space: nowrap;
+  color: #8d8069;
 }
 .tag-fractured {
-  @apply bg-yellow-400 text-black;
-}
-.tag-crafted,
-.tag-synthesised,
-.tag-rune {
-  @apply bg-blue-600 text-blue-100;
-}
-.tag-skill,
-.tag-implicit,
-.tag-explicit {
-  @apply -mx-1 text-gray-600;
-  text-shadow: 0 0 4px theme("colors.gray.900");
-}
-.tag-scourge {
-  @apply bg-orange-600 text-white;
-}
-.tag-enchant {
-  @apply bg-purple-600 text-purple-100;
-}
-.tag-pseudo {
-  @apply bg-gray-700 text-gray-300;
-}
-
-.tag-added-rune {
-  @apply relative overflow-hidden text-blue-100;
-
-  background: repeating-linear-gradient(
-    45deg,
-    #3182ce,
-    #3182ce 8px,
-    #1a4773 8px,
-    #1a4773 16px
-  );
-}
-.tag-sanctum {
-  @apply border;
+  color: #d3b265;
 }
 .tag-desecrated {
-  @apply bg-green-900 text-green-100;
+  color: #8fb573;
 }
+.tag-crafted,
+.tag-rune,
+.tag-added-rune,
+.tag-synthesised {
+  color: #86a8d8;
+}
+.tag-enchant {
+  color: #b99be0;
+}
+.tag-corrupted,
 .tag-mutated {
-  @apply bg-rose-900 text-yellow-100;
+  color: #d9705e;
 }
-
+.tag-variant {
+  color: #d3b265;
+}
 .tag-not {
-  @apply bg-black text-orange-400;
-}
-</style>
-
-<style lang="postcss">
-.search-text-full {
-  position: absolute;
-  left: 0px;
-  right: 0px;
-  top: 0px;
-  padding-bottom: 1px;
-  z-index: 10;
-
-  .search-text:not(:hover) & {
-    display: none;
-  }
-
-  .search-text:hover & {
-    @apply bg-gray-700;
-  }
-}
-
-.truncate-start {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  direction: rtl;
-}
-.truncate-start:after {
-  position: absolute;
-  left: 0px;
-  content: "...";
+  color: #dd8145;
 }
 </style>

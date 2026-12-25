@@ -48,6 +48,9 @@ export function useTradeApi() {
     return out;
   });
 
+  /** Remembered, since the trade site may make us wait before the shorter search. */
+  const tooComplex = new WeakSet<StatFilter[]>();
+
   async function search(
     filters: ItemFilters,
     stats: StatFilter[],
@@ -61,11 +64,30 @@ export function useTradeApi() {
       fetchResults.value = _fetchResults;
 
       const _searchId = searchId;
-      const request = createTradeRequest(filters, stats, item);
-      const _searchResult = await requestTradeResultList(
-        request,
-        filters.trade.league,
-      );
+      const { anySource } = filters;
+      const canTrim = anySource && !anySource.disabled;
+      const find = () =>
+        requestTradeResultList(
+          createTradeRequest(
+            canTrim && tooComplex.has(stats)
+              ? { ...filters, anySource: { ...anySource, lean: true } }
+              : filters,
+            stats,
+            item,
+          ),
+          filters.trade.league,
+        );
+      const _searchResult = await find().catch((err: Error) => {
+        if (
+          !canTrim ||
+          tooComplex.has(stats) ||
+          !err.message.startsWith("Query is too complex")
+        ) {
+          throw err;
+        }
+        tooComplex.add(stats);
+        return find();
+      });
       if (_searchId !== searchId) {
         return;
       }

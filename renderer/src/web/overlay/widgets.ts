@@ -40,6 +40,8 @@ export interface PriceCheckWidget extends Widget {
   cardPlace?: Partial<
     Record<"stash" | "inventory" | "panel", { x: number; y: number }>
   >;
+  /** Stats count wherever they came from, unless switched off on the card. */
+  anySource?: boolean;
   hotkey: string | null;
   hotkeyHold: string;
   hotkeyLocked: string | null;
