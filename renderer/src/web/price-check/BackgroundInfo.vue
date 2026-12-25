@@ -31,26 +31,14 @@ const showBrowser = inject<(url: string) => void>("builtin-browser")!;
 const { t } = useI18n();
 
 const updateInfo = computed(() => {
-  const rawInfo = Host.updateInfo.value;
-  switch (rawInfo.state) {
-    case "update-downloaded":
-      return {
-        str1: t("updates.available", [rawInfo.version]),
-        str2: t("updates.installed_on_exit"),
-      };
-    case "update-available":
-      return rawInfo.noDownloadReason
-        ? {
-            str1: t("updates.available", [rawInfo.version]),
-            str2:
-              rawInfo.noDownloadReason === "not-supported"
-                ? t("updates.download_manually")
-                : t("updates.download_disabled"),
-          }
-        : null;
-    default:
-      return null;
+  const info = Host.updateInfo.value;
+  if (info.state !== "update-available" && info.state !== "update-downloaded") {
+    return null;
   }
+  return {
+    str1: t("updates.available", [info.version]),
+    str2: t("updates.see_settings"),
+  };
 });
 
 const leagues = useLeagues();

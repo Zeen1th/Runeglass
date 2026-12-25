@@ -279,7 +279,15 @@
     "check_now": "Check now",
     "install_now": "Install now",
     "downloads_page": "Open the Downloads page",
-    "installed_on_exit": "It will be installed automatically on exit",
+    "download": "Update to {0}",
+    "restart": "Restart and update",
+    "ready": "Version {0} is ready",
+    "downloading_part": "Downloading {0}: {1}%",
+    "keep_playing": "You can keep playing",
+    "portable": "The portable version cannot replace itself. Download the new one from GitHub.",
+    "error_help": "Check your connection and try again. The game and prices are not affected.",
+    "see_settings": "Open Settings > About to update",
+    "installed_on_exit": "It is also installed by itself when you quit Runeglass",
     "download_manually": "You can download it from GitHub",
     "download_disabled": "You have disabled automatic updates download"
   },
@@ -295,7 +303,6 @@
     "reset_key": "Reset"
   },
   "about": {
-    "updates": "Updates are installed by hand. This app never replaces itself.",
     "based_on": "Built on {0}, which is based on {1}. Prices come from {2}.",
     "not_affiliated": "Not affiliated with or endorsed by Grinding Gear Games."
   },
@@ -410,7 +417,7 @@
     "results_warn_tooltip": "Enable Exalted Only in Online Filter. You can disable this alert in settings.",
     "results_warn_title": "Price likely too high",
     "results_warn_message": "Trade site hiding results between {0} and {1} ex",
-    "fix_complex_query": "Disable \"Use pseudo mods\" in settings or log in with builtin browser",
+    "fix_complex_query": "Untick some stats, or log in to the trade site with the button below",
     "likely_price_fixed": "Mostly non-standard currency: ",
     "filter_exalt_divine": "Filter by Exalt/Divine",
     "highest_volume": "Highest volume:",

@@ -5,7 +5,7 @@
       <p class="text-base">Runeglass</p>
       <p class="text-gray-500">{{ t("app.version", [version]) }}</p>
     </div>
-    <p class="max-w-sm leading-snug">{{ t("about.updates") }}</p>
+    <update-status />
     <p class="max-w-sm leading-snug text-gray-400">
       <i18n-t keypath="about.based_on">
         <a
@@ -41,6 +41,7 @@ export default {
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import { Host } from "@/web/background/IPC";
+import UpdateStatus from "@/web/runeglass/UpdateStatus.vue";
 
 const { t } = useI18n();
 const version = Host.version;

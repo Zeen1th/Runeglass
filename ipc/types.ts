@@ -60,7 +60,12 @@ export type UpdateInfo =
   | {
       state: "update-available";
       version: string;
-      noDownloadReason: "not-supported" | "disabled-by-flag" | null;
+      noDownloadReason: "not-supported" | null;
+    }
+  | {
+      state: "update-downloading";
+      version: string;
+      percent: number;
     }
   | {
       state: "update-downloaded";
@@ -279,7 +284,11 @@ type IpcUpdaterState = Event<"MAIN->CLIENT::updater-state", UpdateInfo>;
 type IpcUserAction = Event<
   "CLIENT->MAIN::user-action",
   | {
-      action: "check-for-update" | "update-and-restart" | "quit";
+      action:
+        | "check-for-update"
+        | "download-update"
+        | "update-and-restart"
+        | "quit";
     }
   | {
       action: "stash-search";

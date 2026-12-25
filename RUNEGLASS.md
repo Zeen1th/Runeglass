@@ -26,16 +26,19 @@ Ctrl + D over an item shows a small card beside it: its picture, name and the pr
 the small text beside the price says how many you have and what they are worth together. `~` marks an
 estimate, the middle of the ten cheapest offers.
 
-Below are the item's own stats and the offers, both open. Click a heading to fold it away; it stays that
-way for the next item. The search looks for every stat of the item, on the same base:
+Below are the item's stats and the offers, both open. Click a heading to fold it away; it stays that
+way for the next item. The search starts from totals, such as DPS or all resistances together. Tick any
+other stat that matters, then press Search.
 
 - The number beside a stat is the least a match must have, by default up to 10% under the item's roll
   (Settings > Price check) and never under its tier. `≤` marks the few stats that are better low.
-- Asking for every stat can find nothing. Untick those that do not matter, then press Search.
-- **Any source**, beside the item level, finds a stat whether it was rolled, crafted, desecrated or
-  fractured. Switched off, it has to come from the same place as on the item. The choice is remembered.
+- The same stat from two places is one row with one number, as on the trade site. The small text shows
+  the parts: `165% increased Physical Damage 144 + 21`. It does not matter whether a part was rolled,
+  crafted, desecrated or fractured.
 - **Hidden** holds runes and anointments, which a buyer can swap, and the socket and quality filters.
-- **Pseudo** goes back to totals, such as DPS or all resistances together.
+- **Base item** searches for every stat of the item on the same base instead. That can find nothing:
+  untick those that do not matter. There, **Any source** beside the item level can be switched off, so
+  that a stat has to come from the same place as on the item. Both choices are remembered.
 
 The graph shows the last seven days and whether the price went up or down, in the currency the price is
 shown in. Point at it to read a day. Rares have none, since no two are alike.
@@ -53,13 +56,22 @@ Exiled Exchange 2's other tools are hidden until Settings > General > Show extra
 ## Installing it
 
 Run `Runeglass-Setup-<version>.exe`. It needs no administrator rights and works on Windows 10 and 11.
-To update, run a newer one: settings are kept. Remove it from Windows' list of installed apps.
+Remove it from Windows' list of installed apps.
 
 - The file is not signed, so Windows may say it is from an unknown publisher. "More info" then "Run
   anyway" continues.
 - Reading the panel needs Windows' English (United States) language. The app says so if it is missing.
 - Close Exiled Exchange 2 first, since both answer the same keys.
 - Settings > General > Start with Windows is off until you switch it on.
+
+### Updating
+
+Runeglass looks for a newer version when it starts and every 16 hours, and says so on the price card.
+Open Settings > About and press **Update to**; it downloads while you play, then **Restart and update**
+installs it. Nothing is downloaded before you ask. Settings are kept. The portable file cannot replace
+itself, so there the button opens the download page.
+
+Versions up to 0.4.0 cannot do this yet. Install 0.5.0 or newer over them once.
 
 While working on it, double-click `Run Runeglass.bat` to start the newest build without installing it. It closes a copy
 that is already open.
@@ -83,11 +95,21 @@ Needs Node 22, Rust with the MSVC tools, and Windows' English (United States) la
 
 The finished files are in `main/dist/v<version>`. The installer's look is in `main/build/installer`.
 
+### Releasing
+
+Installed copies read `latest.yml` from the newest release of the GitHub repository. Raise the version in
+`main/package.json`, build, and attach the setup, its `.blockmap`, the portable file and `latest.yml` to a
+release tagged `runeglass-v<version>`. Without `latest.yml` nobody can update.
+
 Tests: `npx vitest run` in `renderer`, `cargo test` in `reader`.
 
 ## Taking in a new Exiled Exchange 2 release
 
     git fetch upstream && git merge upstream/master
+    cd renderer && node tools/item-art.mjs
+
+The second line finds pictures for items that Exiled Exchange 2 has none for. They come from the
+[RePoE](https://repoe-fork.github.io/) project's site.
 
 New code lives in `reader/`, `main/src/runeglass/` and `renderer/src/web/runeglass/`, so conflicts
 should be limited to small edits elsewhere.

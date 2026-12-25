@@ -1,5 +1,8 @@
 appId: "app.runeglass.overlay"
-publish: null
+# Where installed copies look for a newer version. Every release needs latest.yml next to the setup.
+publish:
+  provider: generic
+  url: "https://github.com/Zeen1th/Runeglass/releases/latest/download"
 productName: "Runeglass"
 copyright: "Copyright © 2026 Basil Alrashedi. Based on Exiled Exchange 2 and Awakened PoE Trade (MIT)."
 directories:
