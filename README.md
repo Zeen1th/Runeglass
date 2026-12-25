@@ -1,50 +1,44 @@
-# ![Perfect Jewelers Orb](./renderer/public/images/jeweler.png) Exiled Exchange 2
+# <img src="main/build/icons/64x64.png" width="40" align="center" alt=""> Runeglass
 
-[![GitHub Downloads (specific asset, latest release)](https://img.shields.io/github/downloads/kvan7/exiled-exchange-2/latest/Exiled-Exchange-2-Setup-1.0.104.exe?style=plastic&link=https%3A%2F%2Ftooomm.github.io%2Fgithub-release-stats%2F%3Fusername%3Dkvan7%26repository%3DExiled-Exchange-2)](https://tooomm.github.io/github-release-stats/?username=kvan7&repository=Exiled-Exchange-2)
-[![GitHub Tag](https://img.shields.io/github/v/tag/kvan7/exiled-exchange-2?style=plastic&label=latest%20version)](https://github.com/Kvan7/Exiled-Exchange-2/releases/latest)
-[![GitHub commits since latest release (branch)](https://img.shields.io/github/commits-since/kvan7/exiled-exchange-2/latest/dev?style=plastic)](https://github.com/Kvan7/Exiled-Exchange-2/commits/dev/)
-[![Translation status](https://translate.codeberg.org/widget/exiled-exchange-2/svg-badge.svg)](https://translate.codeberg.org/engage/exiled-exchange-2/)
+A small price overlay for Path of Exile 2. Point at an item, press **Ctrl + D**, and see what it is
+worth.
 
-Path of Exile 2 overlay program for price checking items, among many other loved features.
+**[Download for Windows](https://github.com/Zeen1th/Runeglass/releases/latest)**
 
-Fork of [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade).
+![A rare crossbow and a stack of Chaos Orbs, each on its own price card](docs/reference-images/runeglass.png)
 
-The ONLY official download sites are <https://kvan7.github.io/Exiled-Exchange-2/download> or <https://github.com/Kvan7/Exiled-Exchange-2/releases>, any other locations are not official and may be malicious.
+*Example cards. The offers in the picture are test data.*
 
-## Moving from POE1/Awakened PoE Trade
+## What it does
 
-1. Download latest release from [releases](https://github.com/Kvan7/exiled-exchange-2/releases)
-2. Run installer
-3. Run Exiled Exchange 2
-4. Launch PoE2 to generate correct files
-5. Quit PoE2 and EE2 after seeing the banner popup that EE2 loaded
-6. Copy `apt-data` from `%APPDATA%\awakened-poe-trade` to `%APPDATA%\exiled-exchange-2` to copy your previous settings
-  - Resulting directory structure should look like this:
-  - `%APPDATA%\exiled-exchange-2\apt-data\`
-    - `config.json`
-7. Edit `config.json` and change the value of "windowTitle": "Path of Exile" to instead be "Path of Exile 2", otherwise it will open only for poe1
-8. Start Exiled Exchange 2 and PoE2
+- **Prices the Runeshape Combinations panel**, not only items in your inventory or stash. Point at a
+  row and press Ctrl + D, or press F6 to price every row at once.
+- **Searches the item's real stats**, all of them ticked, each with a minimum. Untick what does not
+  matter.
+- **Any source** finds a stat whether it was rolled, crafted, desecrated or fractured.
+- Shows the price of one item first, then the whole stack, and the last seven days as a graph.
+- Adds items up in a running total, and follows the newest league.
 
-## FAQ
+## Installing
 
-<https://kvan7.github.io/Exiled-Exchange-2/faq>
+1. Close Exiled Exchange 2 if you use it. Both answer the same keys.
+2. Download and run `Runeglass-Setup-0.4.0.exe`. It needs no administrator rights.
+3. The file is not signed, so Windows may warn about an unknown publisher. Choose **More info**, then
+   **Run anyway**.
 
-## Tool showcase
+Works on Windows 10 and 11. Reading the Runeshape panel needs Windows' English (United States)
+language.
 
-| Gem                                                | Rare                                                 | Unique                                                   | Currency                                                     |
-| -------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------ |
-| ![Gem Check](./docs/reference-images/GemCheck.png) | ![Rare Check](./docs/reference-images/RareCheck.png) | ![Unique Check](./docs/reference-images/UniqueCheck.png) | ![Currency Check](./docs/reference-images/CurrencyCheck.png) |
+## What it does to the game
 
-### Development
+It reads no game memory and changes no game files. See [RUNEGLASS.md](RUNEGLASS.md) for exactly how it
+works, every feature, and how to build it.
 
-See [DEVELOPING.md](./DEVELOPING.md)
+## Credits
 
-### Acknowledgments
+Runeglass is an unofficial fork of [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) by
+Kvan7, which is based on [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade) by
+Alexander Drozdov. Nearly everything beneath the new card is their work. Please do not report Runeglass
+problems to them.
 
-- [awakened-poe-trade](https://github.com/SnosMe/awakened-poe-trade)
-- [libuiohook](https://github.com/kwhat/libuiohook)
-- [RePoE](https://github.com/brather1ng/RePoE)
-- [poeprices.info](https://www.poeprices.info/)
-- [poe.ninja](https://poe.ninja/)
-
-![graph](https://i.imgur.com/MATqhv7.png)
+Released under the [MIT License](LICENSE). Not affiliated with or endorsed by Grinding Gear Games.
