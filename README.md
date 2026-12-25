@@ -5,7 +5,7 @@ worth.
 
 **[Download for Windows](https://github.com/Zeen1th/Runeglass/releases/latest)**
 
-![A rare crossbow and a stack of Chaos Orbs, each on its own price card](docs/reference-images/runeglass.png)
+![A rare greatsword and a stack of Chaos Orbs, each on its own price card](docs/reference-images/runeglass.png)
 
 *Example cards. The offers in the picture are test data.*
 
@@ -13,16 +13,17 @@ worth.
 
 - **Prices the Runeshape Combinations panel**, not only items in your inventory or stash. Point at a
   row and press Ctrl + D, or press F6 to price every row at once.
-- **Searches the item's real stats**, all of them ticked, each with a minimum. Untick what does not
-  matter.
-- **Any source** finds a stat whether it was rolled, crafted, desecrated or fractured.
+- **Searches by what matters**, such as DPS or total resistances. Tick any other stat to narrow it down,
+  or switch to **Base item** to match every stat.
+- Adds up the same stat from two places, whether it was rolled, crafted, desecrated or fractured.
 - Shows the price of one item first, then the whole stack, and the last seven days as a graph.
 - Adds items up in a running total, and follows the newest league.
+- Updates from its own settings, when you ask it to.
 
 ## Installing
 
 1. Close Exiled Exchange 2 if you use it. Both answer the same keys.
-2. Download and run `Runeglass-Setup-0.4.0.exe`. It needs no administrator rights.
+2. Download and run `Runeglass-Setup`. It needs no administrator rights.
 3. The file is not signed, so Windows may warn about an unknown publisher. Choose **More info**, then
    **Run anyway**.
 

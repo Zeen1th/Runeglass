@@ -387,7 +387,7 @@ export default defineComponent({
 
     /** Next to the real stats these only take up room, so they wait with the hidden ones. */
     function isChipShown(filter: FilterNumeric) {
-      return showHidden.value || !filter.disabled || !props.filters.anySource;
+      return showHidden.value || !filter.disabled || !props.stats.length;
     }
 
     return {

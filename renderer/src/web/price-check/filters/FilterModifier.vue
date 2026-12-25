@@ -25,6 +25,7 @@
               }}{{
                 filter.sources.length > 1 ? ` x ${filter.sources.length}` : null
               }}</span
+            ><span v-if="summed" :class="$style.tag">{{ summed }}</span
             ><filter-modifier-tiers :filter="filter" :item="item"
           /></span>
         </button>
@@ -233,6 +234,15 @@ export default defineComponent({
       showAugmentNotice,
       showQ20Notice,
       calcQuality,
+      /** What an added-up stat is made of. */
+      summed: computed(() => {
+        const { tag, sources, roll } = props.filter;
+        if (tag !== FilterTag.Explicit || sources.length < 2 || !roll)
+          return "";
+        return sources
+          .map((s) => Math.round((s.contributes?.value ?? 0) * 100) / 100)
+          .join(" + ");
+      }),
       bound,
       boundSign: computed(() =>
         isExact.value ? "=" : bound.value === "min" ? "\u2265" : "\u2264",

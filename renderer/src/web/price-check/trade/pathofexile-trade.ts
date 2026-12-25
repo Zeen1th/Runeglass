@@ -1,5 +1,4 @@
 import { ItemCategory, ParsedItem, ItemRarity } from "@/parser";
-import { anySourceIds } from "@/web/runeglass/stats/real-stats";
 import {
   ItemFilters,
   StatFilter,
@@ -572,6 +571,26 @@ export interface PricingResult {
   displayItem?: DisplayItem;
   inDemand?: boolean;
   gone?: boolean;
+}
+
+/** Asks one source for its share, moved along when the player changes the number. */
+function shareOf(
+  stat: StatFilter,
+  part: NonNullable<StatFilter["bySource"]>[number],
+): StatFilter {
+  const scale = (end: "min" | "max") => {
+    const now = stat.roll?.[end];
+    const usual = stat.roll?.default[end];
+    const own = part.roll?.[end];
+    if (typeof now !== "number" || !usual || typeof own !== "number") {
+      return undefined;
+    }
+    return Math.min(1, now / usual) * own;
+  };
+  return {
+    ...stat,
+    roll: part.roll && { ...part.roll, min: scale("min"), max: scale("max") },
+  };
 }
 
 export function createTradeRequest(
@@ -1252,18 +1271,19 @@ export function createTradeRequest(
       continue;
     }
 
-    const ids =
-      anySource && !stat.disabled
-        ? anySourceIds(stat, filters.anySource!.lean)
-        : stat.tradeId;
-    if (ids.length === 1) {
-      qAnd.filters.push(tradeIdToQuery(ids[0], stat));
+    if (filters.anySource?.disabled) {
+      for (const part of stat.bySource ?? []) {
+        qAnd.filters.push(tradeIdToQuery(part.tradeId, shareOf(stat, part)));
+      }
+    }
+    if (stat.tradeId.length === 1) {
+      qAnd.filters.push(tradeIdToQuery(stat.tradeId[0], stat));
     } else {
       query.stats.push({
         type: "count",
         value: { min: 1 },
         disabled: stat.disabled,
-        filters: ids.map((id) => tradeIdToQuery(id, stat)),
+        filters: stat.tradeId.map((id) => tradeIdToQuery(id, stat)),
       });
     }
   }

@@ -4,10 +4,12 @@ import { init } from "@/assets/data";
 import { parseClipboard } from "@/parser";
 import { createPresets } from "@/web/price-check/filters/create-presets";
 import { createTradeRequest } from "@/web/price-check/trade/pathofexile-trade";
-import { anySourceIds } from "@/web/runeglass/stats/real-stats";
 import * as items from "../Parser/items";
 
-function check(name: keyof typeof items, opts: { anySource?: boolean } = {}) {
+function check(
+  name: keyof typeof items,
+  opts: { anySource?: boolean; realStats?: boolean } = {},
+) {
   const item = parseClipboard(
     (items[name] as { rawText: string }).rawText,
   )._unsafeUnwrap();
@@ -20,6 +22,7 @@ function check(name: keyof typeof items, opts: { anySource?: boolean } = {}) {
     searchStatRange: 10,
     useEn: true,
     defaultAllSelected: false,
+    realStats: true,
     ...opts,
   });
   const { filters, stats } = presets.find((p) => p.id === active)!;
@@ -72,10 +75,12 @@ describe("real stats of an item", () => {
     });
   });
 
-  it("keeps equal stats from different sources apart, each with its own value", () => {
+  it("adds up equal stats, as the trade site does", () => {
     const { stats } = check("ArmourHighValueRareItem");
-    expect(row(stats, "explicit.stat_3484657501").roll!.value).toBe(70);
-    expect(row(stats, "desecrated.stat_3484657501").roll!.value).toBe(256);
+    const armour = stats.filter((s) => s.statRef === "# to Armour");
+    expect(armour).toHaveLength(1);
+    expect(armour[0].tradeId).toEqual(["explicit.stat_3484657501"]);
+    expect(armour[0].roll!.value).toBe(70 + 256);
   });
 
   it("leaves out what a buyer can swap", () => {
@@ -86,33 +91,55 @@ describe("real stats of an item", () => {
   });
 
   it("finds a stat wherever it came from until told not to", () => {
-    const on = check("HighDamageRareItem");
-    const group = on.query.stats.find((g) =>
-      g.filters.some((f) => f.id === "fractured.stat_210067635"),
-    )!;
-    expect(group).toMatchObject({ type: "count", value: { min: 1 } });
-    expect(group.filters.map((f) => f.id).sort()).toEqual(
-      ["crafted", "desecrated", "explicit", "fractured"].map(
-        (type) => `${type}.stat_210067635`,
-      ),
-    );
-    expect(group.filters.every((f) => f.value!.min === 23)).toBe(true);
+    const filters = (anySource: boolean) => {
+      const { stats } = check("ArmourHighValueRareItem", { anySource }).query;
+      expect(stats).toHaveLength(1);
+      return new Map(
+        stats[0].filters
+          .filter((f) => !f.disabled)
+          .map((f) => [f.id as string, f.value!.min as number]),
+      );
+    };
+    const on = filters(true);
+    expect(on.get("explicit.stat_3484657501")).toBeGreaterThan(256);
+    expect([...on.keys()].every((id) => id.startsWith("explicit."))).toBe(true);
 
-    const off = check("HighDamageRareItem", { anySource: false });
-    const ids = off.query.stats
-      .filter((g) => g.type === "and")
-      .flatMap((g) => g.filters.map((f) => f.id));
-    expect(ids).toContain("fractured.stat_210067635");
-    expect(ids).not.toContain("explicit.stat_210067635");
-    expect(off.query.stats.some((g) => g.type === "count")).toBe(false);
+    const off = filters(false);
+    expect(off.get("explicit.stat_3484657501")).toBe(
+      on.get("explicit.stat_3484657501"),
+    );
+    const share = off.get("desecrated.stat_3484657501")!;
+    expect(share).toBeLessThanOrEqual(256);
+    expect(share).toBeGreaterThan(200);
   });
 
-  it("can shorten a search that is too complex, still finding this item", () => {
-    const { stats } = check("HighDamageRareItem");
-    expect(anySourceIds(row(stats, "fractured.stat_210067635"), true)).toEqual([
-      "fractured.stat_210067635",
-      "explicit.stat_210067635",
-    ]);
+  // The trade site turns down a search with several groups when not logged in.
+  it.each([
+    "HighDamageRareItem",
+    "RareWithImplicit",
+    "ItemAllTheModifierTypes",
+    "NewExplicitTypeDefinitions",
+    "FracturedItem",
+  ] as const)("keeps the search for %s simple", (name) => {
+    for (const anySource of [true, false]) {
+      const { query } = check(name, { anySource });
+      expect(query.stats.some((group) => group.type === "count")).toBe(false);
+    }
+  });
+
+  it("starts with the totals and shows the damage stats they count in", () => {
+    const { active, stats, presets } = check("HighDamageRareItem", {
+      realStats: false,
+    });
+    expect(active).toBe("filters.preset_pseudo");
+    expect(presets).toHaveLength(2);
+    expect(row(stats, "item.physical_dps")).toMatchObject({ disabled: false });
+    const damage = row(stats, "explicit.stat_1509134228");
+    expect(damage).toMatchObject({ disabled: true, roll: { value: 251 } });
+    expect(damage.hidden).toBeUndefined();
+    expect(
+      stats.filter((s) => s.statRef === damage.statRef && !s.hidden),
+    ).toHaveLength(1);
   });
 
   it("offers fractured items too only when the source does not matter", () => {

@@ -1,31 +1,46 @@
 import { CATALYST_TYPES } from "@/assets/data";
 import { ItemCategory, ItemRarity, type ParsedItem } from "@/parser";
+import type { ParsedModifier } from "@/parser/advanced-mod-desc";
 import {
   EXPLICIT_MOD_TYPES,
   INTERNAL_AUGMENT_TYPES,
   ModifierType,
   type StatCalculated,
 } from "@/parser/modifiers";
+import { QUALITY_STATS } from "@/parser/calc-q20";
 import {
   applyCrossbowRules,
   calculatedStatToFilter,
 } from "@/web/price-check/filters/create-stat-filters";
-import type { StatFilter } from "@/web/price-check/filters/interfaces";
+import type {
+  FilterTag,
+  StatFilter,
+} from "@/web/price-check/filters/interfaces";
 import { applyAnointmentRules } from "@/web/price-check/filters/pseudo/anointments";
 
-/** Where the affixes of an item can come from. The trade site has a separate search for each. */
-const AFFIX_SOURCES = [
-  ModifierType.Explicit,
-  ModifierType.Fractured,
-  ModifierType.Desecrated,
-  ModifierType.Crafted,
+const DEFENCES = [
+  QUALITY_STATS.ARMOUR,
+  QUALITY_STATS.EVASION,
+  QUALITY_STATS.ENERGY_SHIELD,
+  QUALITY_STATS.WARD,
 ];
+/** Speed and critical chance are not here: they have rows of their own among the totals. */
+const COUNTED_STATS = new Set<string>([
+  ...[QUALITY_STATS.PHYSICAL_DAMAGE, ...DEFENCES].flatMap((part) => [
+    ...part.incr,
+    ...part.flat,
+  ]),
+  "Adds # to # Lightning Damage",
+  "Adds # to # Cold Damage",
+  "Adds # to # Fire Damage",
+]);
 
 const JEWEL_SOCKET =
   "Destroys all Augment Sockets on the item to create a Jewel Socket";
 
 /**
  * The stats written on the item, all of them picked, each asking for at least about what this item has.
+ * Equal affixes are one row with their sum, as the trade site counts them.
  * Runes and anointments are listed as hidden: whoever buys the item can swap them.
  */
 export function createRealStats(
@@ -34,18 +49,28 @@ export function createRealStats(
 ): StatFilter[] {
   const filters = item.statsByType
     .filter((calc) => calc.type !== ModifierType.Veiled)
-    .flatMap(bySource)
-    .map((calc) => {
-      const filter = calculatedStatToFilter(
-        calc,
-        opts.searchStatRange,
-        item,
-        false,
-      );
-      if (
-        INTERNAL_AUGMENT_TYPES.has(calc.type) &&
-        filter.statRef !== JEWEL_SOCKET
-      ) {
+    .flatMap((calc) => {
+      const toFilter = (part: StatCalculated) =>
+        calculatedStatToFilter(part, opts.searchStatRange, item, false);
+      const parts = bySource(calc);
+      if (!calc.stat.trade.ids[ModifierType.Explicit] || !isAffix(calc)) {
+        return parts.map(toFilter);
+      }
+      const filter = toFilter({ ...calc, type: ModifierType.Explicit });
+      const special = parts.filter((p) => p.type !== ModifierType.Explicit);
+      if (special.length) {
+        filter.bySource = special.map((part) => {
+          const { tradeId, roll } = toFilter(part);
+          return { tradeId: tradeId[0], roll };
+        });
+      }
+      if (parts.length === 1 && special.length) {
+        filter.tag = parts[0].type as unknown as FilterTag;
+      }
+      return filter;
+    })
+    .map((filter) => {
+      if (isAugment(filter) && filter.statRef !== JEWEL_SOCKET) {
         filter.hidden = "filters.hide_changeable";
       }
       filter.editorAdded = addedInEditor(filter, item);
@@ -74,19 +99,28 @@ export function createRealStats(
   return filters;
 }
 
+const isAffix = (calc: StatCalculated) => EXPLICIT_MOD_TYPES.has(calc.type);
+
+export function isAugment({ sources }: StatFilter) {
+  return (
+    sources.length > 0 &&
+    sources.every((s) => INTERNAL_AUGMENT_TYPES.has(s.modifier.info.type))
+  );
+}
+
 /**
- * The parser adds up equal affixes, whatever their source. A search for one source only sees its own
- * part, so asking it for the sum would not even find this item.
+ * The parser adds up equal affixes, whatever their source, and so does the trade site under
+ * "explicit": 127% rolled and 43% desecrated are found by asking for 170%. Its other searches
+ * (fractured, desecrated, crafted) only see their own part.
  */
 function bySource(calc: StatCalculated): StatCalculated[] {
   const { ids } = calc.stat.trade;
-  const searchable = (type: ModifierType) =>
-    ids[type] ? type : ModifierType.Explicit;
-  if (!EXPLICIT_MOD_TYPES.has(calc.type)) return [calc];
+  if (!isAffix(calc)) return [calc];
 
   const parts = new Map<ModifierType, StatCalculated["sources"]>();
   for (const source of calc.sources) {
-    const type = searchable(source.modifier.info.type);
+    const own = source.modifier.info.type;
+    const type = ids[own] ? own : ModifierType.Explicit;
     parts.set(type, [...(parts.get(type) ?? []), source]);
   }
   return [...parts]
@@ -106,23 +140,21 @@ function addedInEditor(filter: StatFilter, item: ParsedItem) {
   return catalysts.find((c) => c.tags[1] === item.qualityType);
 }
 
-/**
- * Trade ids that find this stat wherever it came from. `lean` leaves out those the trade site is
- * thought to count as explicit anyway, for when it turns the full search down as too complex.
- */
-export function anySourceIds(stat: StatFilter, lean = false): string[] {
-  const own = stat.tradeId;
-  const ids = stat.sources[0]?.stat.stat.trade.ids;
-  if (!ids || stat.option || !own.some((id) => isStatId(id))) return own;
-  const sources = lean ? [ModifierType.Explicit] : AFFIX_SOURCES;
-  return [...new Set([...own, ...sources.flatMap((type) => ids[type] ?? [])])];
-}
-
-/** Totals, weapon damage and granted skills have searches of their own. */
-function isStatId(id: string) {
-  return id.includes(".stat_");
-}
-
 export function hasSources(stats: StatFilter[]) {
-  return stats.some((stat) => anySourceIds(stat).length > stat.tradeId.length);
+  return stats.some((stat) => stat.bySource);
 }
+
+/** Damage and defence affixes, which the totals count in and would otherwise leave out of sight. */
+export function createCountedStats(
+  item: ParsedItem,
+  opts: { searchStatRange: number },
+): StatFilter[] {
+  return createRealStats(item, opts)
+    .filter((stat) => !stat.hidden && COUNTED_STATS.has(stat.statRef))
+    .filter((stat) =>
+      stat.sources.every(({ modifier }) => isOwnAffix(modifier)),
+    )
+    .map((stat) => ({ ...stat, bySource: undefined, disabled: true }));
+}
+const isOwnAffix = (modifier: ParsedModifier) =>
+  EXPLICIT_MOD_TYPES.has(modifier.info.type);

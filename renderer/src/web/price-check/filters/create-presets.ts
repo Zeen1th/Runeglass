@@ -8,9 +8,14 @@ import {
 } from "./create-stat-filters";
 import { sumStatsByModType } from "@/parser/modifiers";
 import { ItemCategory, ItemRarity, ParsedItem } from "@/parser";
-import type { FilterPreset } from "./interfaces";
+import { FilterTag, type FilterPreset } from "./interfaces";
 import { createUniquePresets, PRESET_UNIQUES } from "./create-unique-filters";
-import { createRealStats, hasSources } from "@/web/runeglass/stats/real-stats";
+import {
+  createCountedStats,
+  createRealStats,
+  hasSources,
+  isAugment,
+} from "@/web/runeglass/stats/real-stats";
 
 const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V"];
 
@@ -18,6 +23,7 @@ type CreatePresetsOptions = Omit<CreateFiltersOptions, "exact"> & {
   searchStatRange: number;
   defaultAllSelected: boolean;
   anySource?: boolean;
+  realStats?: boolean;
 };
 
 export function createPresets(
@@ -113,7 +119,8 @@ export function createPresets(
   ) {
     realPreset.filters.itemLevel.disabled = true;
   }
-  if (hasSources(realPreset.stats)) {
+  // Without a special stat it still decides whether fractured items count.
+  if (hasSources(realPreset.stats) || realPreset.filters.fractured) {
     realPreset.filters.anySource = { disabled: opts.anySource === false };
   }
 
@@ -121,10 +128,28 @@ export function createPresets(
   if (!realPreset.stats.length) {
     return { active: pseudoPreset.id, presets: [pseudoPreset] };
   }
+  if (!pseudoPreset.stats.length) {
+    return { active: realPreset.id, presets: [realPreset] };
+  }
+  for (const stat of pseudoPreset.stats) {
+    if (stat.disabled && isAugment(stat)) {
+      stat.hidden ??= "filters.hide_changeable";
+    }
+  }
+  if (item.rarity !== ItemRarity.Unique) {
+    const totals = pseudoPreset.stats.findLastIndex(
+      (stat) => stat.tag === FilterTag.Property,
+    );
+    if (totals !== -1) {
+      pseudoPreset.stats.splice(
+        totals + 1,
+        0,
+        ...createCountedStats(item, opts),
+      );
+    }
+  }
   return {
-    active: realPreset.id,
-    presets: pseudoPreset.stats.length
-      ? [realPreset, pseudoPreset]
-      : [realPreset],
+    active: opts.realStats ? realPreset.id : pseudoPreset.id,
+    presets: [pseudoPreset, realPreset],
   };
 }

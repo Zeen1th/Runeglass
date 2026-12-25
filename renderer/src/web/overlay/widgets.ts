@@ -42,6 +42,8 @@ export interface PriceCheckWidget extends Widget {
   >;
   /** Stats count wherever they came from, unless switched off on the card. */
   anySource?: boolean;
+  /** Search the affixes as written on the item instead of its totals. */
+  realStats?: boolean;
   hotkey: string | null;
   hotkeyHold: string;
   hotkeyLocked: string | null;

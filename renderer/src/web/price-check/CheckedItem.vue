@@ -311,6 +311,7 @@ export default defineComponent({
           listingType: widget.value.listingType,
           defaultAllSelected: widget.value.defaultAllSelected,
           anySource: widget.value.anySource,
+          realStats: widget.value.realStats,
         });
 
         if (
@@ -441,7 +442,7 @@ export default defineComponent({
         pricesLoading: initialLoading(),
       });
     });
-    const look = computed(() => itemLook(props.item));
+    const look = computed(() => itemLook(props.item, offerList.value?.icon));
 
     function addToTotal() {
       if (summary.value.state !== "priced") return;
@@ -530,6 +531,7 @@ export default defineComponent({
       ),
       selectPreset(id: string) {
         presets.value.active = id;
+        widget.value.realStats = id === "filters.preset_base_item";
       },
       makeTradeLink() {
         return `https://${getTradeEndpoint()}/trade2/search/poe2/${itemFilters.value.trade.league}?q=${JSON.stringify(createTradeRequest(itemFilters.value, itemStats.value, props.item))}`;
