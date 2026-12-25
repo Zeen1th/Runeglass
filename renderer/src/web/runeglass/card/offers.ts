@@ -12,6 +12,8 @@ export interface OfferList {
   total: number;
   /** One offer is for one item, not for the whole stack. */
   perItem: boolean;
+  /** Picture of the first one found. */
+  icon?: string;
 }
 
 export type Summary =

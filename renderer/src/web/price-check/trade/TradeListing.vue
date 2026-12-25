@@ -199,6 +199,8 @@ export default defineComponent({
       const list: OfferList = {
         total: searchResult.value.total,
         perItem: false,
+        icon: groupedResults.value.find((r) => r.displayItem?.icon)?.displayItem
+          ?.icon?.url,
         offers: groupedResults.value.flatMap(
           ({ priceAmount, priceCurrency, isMine }) => {
             const divines = toDivines(priceAmount, priceCurrency);

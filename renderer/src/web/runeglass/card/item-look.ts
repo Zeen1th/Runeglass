@@ -1,6 +1,6 @@
 import { ItemRarity, type ParsedItem } from "@/parser";
 import { GEM } from "@/parser/meta";
-import { findIcon } from "../icons";
+import { findIcon, NO_PICTURE } from "../icons";
 
 const TONE = {
   [ItemRarity.Normal]: "normal",
@@ -9,15 +9,21 @@ const TONE = {
   [ItemRarity.Unique]: "unique",
 } as const;
 
-/** How the game itself shows this item: its picture, name and name colour. */
-export function itemLook(item: ParsedItem) {
+/**
+ * How the game itself shows this item: its picture, name and name colour. The picture of an
+ * offer stands in for items too new for the app's own data.
+ */
+export function itemLook(item: ParsedItem, offered?: string) {
   const { info } = item;
   const known =
     info.icon && info.icon !== "%NOT_FOUND%" ? info.icon : undefined;
   return {
     name: info.name,
     icon:
-      known ?? (info.unique && findIcon(info.unique.base)) ?? "/images/404.png",
+      known ??
+      offered ??
+      (info.unique && findIcon(info.unique.base)) ??
+      NO_PICTURE,
     tone:
       item.category && GEM.has(item.category)
         ? ("gem" as const)

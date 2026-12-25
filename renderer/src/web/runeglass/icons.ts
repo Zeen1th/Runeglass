@@ -1,5 +1,7 @@
 import { ITEM_BY_REF } from "@/assets/data";
 
+export const NO_PICTURE = "/images/no-picture.svg";
+
 export const CURRENCY_ICON = {
   exalted: "/images/exa.png",
   chaos: "/images/chaos.png",

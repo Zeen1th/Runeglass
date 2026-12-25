@@ -1,6 +1,12 @@
 <template>
   <div :class="[$style.head, !icon && $style.plain]" data-card-handle>
-    <div v-if="icon" :class="$style.slot"><img :src="icon" alt="" /></div>
+    <div v-if="icon" :class="$style.slot">
+      <img
+        :src="failed === icon ? NO_PICTURE : icon"
+        alt=""
+        @error="failed = icon"
+      />
+    </div>
     <div :class="$style.body">
       <div :class="[$style.name, $style[tone]]" :title="name">{{ name }}</div>
       <div v-if="summary.state === 'priced'" :class="$style.price">
@@ -54,6 +60,7 @@
 </template>
 
 <script setup lang="ts">
+import { NO_PICTURE } from "../icons";
 import { onUnmounted, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { DisplayValue } from "../pricing";
@@ -61,6 +68,7 @@ import type { Summary } from "./offers";
 import MoneyText from "./MoneyText.vue";
 import { useMoney } from "./useMoney";
 
+const failed = shallowRef<string>();
 const props = defineProps<{
   icon?: string;
   name: string;

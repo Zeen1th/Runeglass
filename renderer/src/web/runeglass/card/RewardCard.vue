@@ -35,6 +35,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { NO_PICTURE } from "../icons";
 import ItemArt from "../ItemArt.vue";
 import type { OpenReward } from "../row-item";
 import MoneyText from "./MoneyText.vue";
@@ -76,7 +77,7 @@ function add() {
   if (summary.value.state !== "priced") return;
   runningTotal.add({
     name: props.reward.name,
-    icon: props.reward.typical?.icon ?? "/images/404.png",
+    icon: props.reward.typical?.icon ?? NO_PICTURE,
     count: count.value,
     value: summary.value.total,
     estimate: summary.value.estimate,

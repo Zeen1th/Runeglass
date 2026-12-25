@@ -1,3 +1,4 @@
+import { loadItemArt, withArt } from "./item-art";
 import fnv1a from "@sindresorhus/fnv1a";
 import type {
   BaseType,
@@ -196,7 +197,9 @@ async function loadItems(language: string) {
       const out: BaseType[] = [];
       while (start !== ndjson.length) {
         const end = ndjson.indexOf("\n", start);
-        const record = JSON.parse(ndjson.slice(start, end)) as BaseType;
+        const record = withArt(
+          JSON.parse(ndjson.slice(start, end)) as BaseType,
+        );
         if (record.namespace === ns && record[prop] === name) {
           out.push(record);
           if (!record.disc && !record.unique) break;
@@ -338,6 +341,7 @@ export async function init(lang: string) {
     await fetch(`${import.meta.env.BASE_URL}data/patrons.json`)
   ).json();
 
+  await loadItemArt();
   await loadForLang(lang);
 
   let failed = false;

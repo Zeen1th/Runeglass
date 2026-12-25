@@ -1,16 +1,20 @@
 <template>
   <img
-    :src="src"
+    :src="failed === src ? NO_PICTURE : src"
     alt=""
     :class="[$style.art, tall && $style.tall]"
     @load="measure"
+    @error="failed = src"
   />
 </template>
 
 <script setup lang="ts">
 import { shallowRef } from "vue";
+import { NO_PICTURE } from "./icons";
 
 defineProps<{ src: string }>();
+
+const failed = shallowRef("");
 
 /** Staves and swords are a thin line in a small square, so they lie across it instead. */
 const tall = shallowRef(false);
