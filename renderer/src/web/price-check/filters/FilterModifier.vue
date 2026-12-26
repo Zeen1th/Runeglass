@@ -19,14 +19,14 @@
             ><item-modifier-text
               :text="showShortText ? shortText : text"
               :roll="roll?.value" /><span
-              v-if="showTag"
+              v-if="showTag && !showParts"
               :class="[$style.tag, $style[`tag-${tag}`]]"
               >{{ t(`filters.tag_${tag.replace("-", "_")}`)
               }}{{
                 filter.sources.length > 1 ? ` x ${filter.sources.length}` : null
               }}</span
             ><filter-modifier-tiers
-              v-if="!isSummed"
+              v-if="!showParts"
               :filter="filter"
               :item="item"
           /></span>
@@ -76,7 +76,7 @@
             @mousewheel.stop
         /></label>
       </div>
-      <filter-modifier-parts v-if="isSummed" :filter="filter" />
+      <filter-modifier-parts v-if="showParts" :filter="filter" />
       <filter-modifier-item-has-empty
         class="pl-5 pt-1"
         :filter="filter"
@@ -112,7 +112,7 @@ import SourceInfo from "./SourceInfo.vue";
 import FilterModifierItemIsElemental from "./FilterModifierItemIsElemental.vue";
 import { CLIENT_STRINGS as _$ } from "@/assets/data";
 
-const SUMMED_TAGS = new Set([
+const AFFIX_TAGS = new Set([
   FilterTag.Explicit,
   FilterTag.Desecrated,
   FilterTag.Fractured,
@@ -246,12 +246,17 @@ export default defineComponent({
       showAugmentNotice,
       showQ20Notice,
       calcQuality,
-      isSummed: computed(
-        () =>
-          SUMMED_TAGS.has(props.filter.tag) &&
-          props.filter.roll != null &&
-          props.filter.sources.length > 1,
-      ),
+      showParts: computed(() => {
+        const { tag, roll, sources, statRef } = props.filter;
+        if (!AFFIX_TAGS.has(tag) || !roll || !sources.length) return false;
+        const isShare = props.item.statsByType.some(
+          (calc) =>
+            calc.stat.ref === statRef &&
+            calc.sources.length > sources.length &&
+            calc.sources.some((s) => s.modifier === sources[0].modifier),
+        );
+        return sources.length > 1 || isShare;
+      }),
       bound,
       boundSign: computed(() =>
         isExact.value ? "=" : bound.value === "min" ? "\u2265" : "\u2264",

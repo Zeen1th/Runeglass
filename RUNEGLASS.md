@@ -32,8 +32,9 @@ other stat that matters, then press Search.
 
 - The number beside a stat is the least a match must have, by default up to 10% under the item's roll
   (Settings > Price check) and never under its tier. `≤` marks the few stats that are better low.
-- The same stat from two affixes is one row, as the trade site counts it. The line below says what it is
-  made of: `144 prefix T1 + 21 desecrated prefix T7`. The search asks for the total, however it is made up.
+- A rolled stat and a desecrated, crafted or fractured one are separate rows, each with its slot and tier:
+  144% from one prefix and 21% from a desecrated one is not the same item as a single 165%. Two rolled
+  ones share a row, `103 prefix T1 + 41 prefix T1`, since the trade site cannot tell those apart.
 - **Hidden** holds runes and anointments, which a buyer can swap, and the socket and quality filters.
 - **Base item**, on items worth crafting on, searches the same base and keeps fractured and desecrated
   stats apart.

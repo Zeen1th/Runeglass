@@ -4,6 +4,7 @@ import {
   EXPLICIT_MOD_TYPES,
   INTERNAL_AUGMENT_TYPES,
   ModifierType,
+  type StatCalculated,
 } from "@/parser/modifiers";
 import { calculatedStatToFilter } from "@/web/price-check/filters/create-stat-filters";
 import {
@@ -57,14 +58,23 @@ function countedStats(item: ParsedItem, opts: { searchStatRange: number }) {
         stat.trade.ids[ModifierType.Explicit] &&
         sources.every((s) => EXPLICIT_MOD_TYPES.has(s.modifier.info.type)),
     )
+    .flatMap(bySource)
     .map((calc) => ({
-      // The trade site adds up equal affixes under "explicit", whatever their source.
-      ...calculatedStatToFilter(
-        { ...calc, type: ModifierType.Explicit },
-        opts.searchStatRange,
-        item,
-        false,
-      ),
+      ...calculatedStatToFilter(calc, opts.searchStatRange, item, false),
       disabled: true,
     }));
+}
+
+/**
+ * The parser adds up a rolled 144% and a desecrated 21%, but one 165% roll is not the same item.
+ * Two rolled ones stay together, since the trade site cannot tell those apart.
+ */
+function bySource(calc: StatCalculated): StatCalculated[] {
+  const parts = new Map<ModifierType, StatCalculated["sources"]>();
+  for (const source of calc.sources) {
+    const { type } = source.modifier.info;
+    const own = calc.stat.trade.ids[type] ? type : ModifierType.Explicit;
+    parts.set(own, [...(parts.get(own) ?? []), source]);
+  }
+  return [...parts].map(([type, sources]) => ({ ...calc, type, sources }));
 }

@@ -3,7 +3,7 @@
     <template v-for="(part, idx) of parts" :key="idx"
       ><span v-if="idx">+</span
       ><span :class="$style.part"
-        ><b>{{ part.value }}</b
+        ><b v-if="parts.length > 1">{{ part.value }}</b
         ><span v-if="part.special" :class="$style[part.special]">{{
           t(`filters.tag_${part.special}`)
         }}</span

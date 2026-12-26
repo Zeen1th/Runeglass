@@ -56,27 +56,15 @@ describe("stats shown beside the totals", () => {
     expect(enabled(stats)).toEqual(enabled(original));
   });
 
-  it("list an affix from two places once, unticked, with its parts", () => {
+  it("keep a rolled and a desecrated affix apart, unticked", () => {
     const { stats } = createPresets(parse("ArmourHighValueRareItem"), opts)
       .presets[0];
     const armour = stats.filter(
       (s) => s.statRef === "# to Armour" && !s.hidden,
     );
-    expect(armour).toHaveLength(1);
-    expect(armour[0]).toMatchObject({
-      disabled: true,
-      tradeId: ["explicit.stat_3484657501"],
-      roll: { value: 70 + 256 },
-    });
-    expect(
-      armour[0].sources.map(({ modifier: { info }, contributes }) => [
-        contributes!.value,
-        info.type,
-        info.generation,
-      ]),
-    ).toEqual([
-      [70, "explicit", "prefix"],
-      [256, "desecrated", "prefix"],
+    expect(armour.map((s) => [s.tradeId, s.roll!.value, s.disabled])).toEqual([
+      [["explicit.stat_3484657501"], 70, true],
+      [["desecrated.stat_3484657501"], 256, true],
     ]);
   });
 
