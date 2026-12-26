@@ -573,26 +573,6 @@ export interface PricingResult {
   gone?: boolean;
 }
 
-/** Asks one source for its share, moved along when the player changes the number. */
-function shareOf(
-  stat: StatFilter,
-  part: NonNullable<StatFilter["bySource"]>[number],
-): StatFilter {
-  const scale = (end: "min" | "max") => {
-    const now = stat.roll?.[end];
-    const usual = stat.roll?.default[end];
-    const own = part.roll?.[end];
-    if (typeof now !== "number" || !usual || typeof own !== "number") {
-      return undefined;
-    }
-    return Math.min(1, now / usual) * own;
-  };
-  return {
-    ...stat,
-    roll: part.roll && { ...part.roll, min: scale("min"), max: scale("max") },
-  };
-}
-
 export function createTradeRequest(
   filters: ItemFilters,
   stats: StatFilter[],
@@ -846,8 +826,7 @@ export function createTradeRequest(
     );
   }
 
-  const anySource = filters.anySource && !filters.anySource.disabled;
-  if (filters.fractured?.value === false && !anySource) {
+  if (filters.fractured?.value === false) {
     propSet(
       query.filters,
       "misc_filters.filters.fractured_item.option",
@@ -1271,11 +1250,6 @@ export function createTradeRequest(
       continue;
     }
 
-    if (filters.anySource?.disabled) {
-      for (const part of stat.bySource ?? []) {
-        qAnd.filters.push(tradeIdToQuery(part.tradeId, shareOf(stat, part)));
-      }
-    }
     if (stat.tradeId.length === 1) {
       qAnd.filters.push(tradeIdToQuery(stat.tradeId[0], stat));
     } else {

@@ -1,19 +1,11 @@
 <template>
   <button
-    :aria-pressed="checkbox && !filter.disabled"
     :class="[
       $style.btn,
       { [$style.active]: active != null ? active : !filter.disabled },
     ]"
     @click="toggle"
   >
-    <i
-      v-if="checkbox"
-      :class="[
-        filter.disabled ? 'far fa-square' : 'fas fa-check-square',
-        !filter.disabled && $style.checked,
-      ]"
-    />
     <img v-if="img" :src="img" class="h-5 w-5" />
     <span class="pl-1">{{ t(text) }}</span>
     <i
@@ -38,7 +30,6 @@ const props = defineProps({
   readonly: { type: Boolean, default: undefined },
   active: { type: Boolean, default: undefined },
   collapse: { type: Boolean, default: undefined },
-  checkbox: { type: Boolean, default: undefined },
 });
 
 const { t } = useI18n();
@@ -63,9 +54,5 @@ function toggle() {
   &.active {
     @apply border-gray-500;
   }
-}
-
-.checked {
-  color: #e6bd5c;
 }
 </style>

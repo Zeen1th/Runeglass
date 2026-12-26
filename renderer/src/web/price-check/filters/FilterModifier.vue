@@ -25,8 +25,10 @@
               }}{{
                 filter.sources.length > 1 ? ` x ${filter.sources.length}` : null
               }}</span
-            ><span v-if="summed" :class="$style.tag">{{ summed }}</span
-            ><filter-modifier-tiers :filter="filter" :item="item"
+            ><filter-modifier-tiers
+              v-if="!isSummed"
+              :filter="filter"
+              :item="item"
           /></span>
         </button>
         <ui-popover
@@ -74,6 +76,7 @@
             @mousewheel.stop
         /></label>
       </div>
+      <filter-modifier-parts v-if="isSummed" :filter="filter" />
       <filter-modifier-item-has-empty
         class="pl-5 pt-1"
         :filter="filter"
@@ -97,6 +100,7 @@ import ItemModifierText from "../../ui/ItemModifierText.vue";
 import ModifierAnointment from "./FilterModifierAnointment.vue";
 import FilterModifierItemHasEmpty from "./FilterModifierItemHasEmpty.vue";
 import FilterModifierTiers from "./FilterModifierTiers.vue";
+import FilterModifierParts from "./FilterModifierParts.vue";
 import {
   ItemCategory,
   itemIsModifiable,
@@ -108,12 +112,20 @@ import SourceInfo from "./SourceInfo.vue";
 import FilterModifierItemIsElemental from "./FilterModifierItemIsElemental.vue";
 import { CLIENT_STRINGS as _$ } from "@/assets/data";
 
+const SUMMED_TAGS = new Set([
+  FilterTag.Explicit,
+  FilterTag.Desecrated,
+  FilterTag.Fractured,
+  FilterTag.Crafted,
+]);
+
 export default defineComponent({
   components: {
     ItemModifierText,
     ModifierAnointment,
     FilterModifierItemHasEmpty,
     FilterModifierTiers,
+    FilterModifierParts,
     SourceInfo,
     UiPopover,
     FilterModifierItemIsElemental,
@@ -234,15 +246,12 @@ export default defineComponent({
       showAugmentNotice,
       showQ20Notice,
       calcQuality,
-      /** What an added-up stat is made of. */
-      summed: computed(() => {
-        const { tag, sources, roll } = props.filter;
-        if (tag !== FilterTag.Explicit || sources.length < 2 || !roll)
-          return "";
-        return sources
-          .map((s) => Math.round((s.contributes?.value ?? 0) * 100) / 100)
-          .join(" + ");
-      }),
+      isSummed: computed(
+        () =>
+          SUMMED_TAGS.has(props.filter.tag) &&
+          props.filter.roll != null &&
+          props.filter.sources.length > 1,
+      ),
       bound,
       boundSign: computed(() =>
         isExact.value ? "=" : bound.value === "min" ? "\u2265" : "\u2264",

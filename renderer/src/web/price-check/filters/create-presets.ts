@@ -8,22 +8,16 @@ import {
 } from "./create-stat-filters";
 import { sumStatsByModType } from "@/parser/modifiers";
 import { ItemCategory, ItemRarity, ParsedItem } from "@/parser";
-import { FilterTag, type FilterPreset } from "./interfaces";
+import type { FilterPreset } from "./interfaces";
 import { createUniquePresets, PRESET_UNIQUES } from "./create-unique-filters";
-import {
-  createCountedStats,
-  createRealStats,
-  hasSources,
-  isAugment,
-} from "@/web/runeglass/stats/real-stats";
+import { explainTotals } from "@/web/runeglass/stats/shown-stats";
+import { hasCraftingValue, likelyFinishedItem } from "./common";
 
 const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V"];
 
 type CreatePresetsOptions = Omit<CreateFiltersOptions, "exact"> & {
   searchStatRange: number;
   defaultAllSelected: boolean;
-  anySource?: boolean;
-  realStats?: boolean;
 };
 
 export function createPresets(
@@ -68,10 +62,7 @@ export function createPresets(
         {
           id: "filters.preset_exact",
           filters: createFilters(item, { ...opts, exact: true }),
-          stats: createExactStatFilters(item, item.statsByType, {
-            ...opts,
-            defaultAllSelected: true,
-          }),
+          stats: createExactStatFilters(item, item.statsByType, opts),
         },
       ],
     };
@@ -87,6 +78,8 @@ export function createPresets(
     filters: createFilters(item, { ...opts, exact: false }),
     stats: initUiModFilters(item, opts),
   };
+  if (item.rarity !== ItemRarity.Unique)
+    explainTotals(pseudoPreset, item, opts);
 
   // Apply augments if we should
   // if (
@@ -103,53 +96,18 @@ export function createPresets(
   //   );
   // }
 
-  const realPreset: FilterPreset = {
-    id: "filters.preset_base_item",
-    filters: createFilters(item, {
-      ...opts,
-      exact: item.rarity !== ItemRarity.Unique,
-    }),
-    stats: createRealStats(item, opts),
-  };
-  // Its stats already say what the item is worth, whatever level it dropped at.
-  if (
-    item.rarity === ItemRarity.Rare &&
-    realPreset.filters.itemLevel &&
-    !item.isVeiled
-  ) {
-    realPreset.filters.itemLevel.disabled = true;
-  }
-  // Without a special stat it still decides whether fractured items count.
-  if (hasSources(realPreset.stats) || realPreset.filters.fractured) {
-    realPreset.filters.anySource = { disabled: opts.anySource === false };
-  }
-
-  // Currency, gems and the like have no stats to pick.
-  if (!realPreset.stats.length) {
+  if (likelyFinishedItem(item) || !hasCraftingValue(item)) {
     return { active: pseudoPreset.id, presets: [pseudoPreset] };
   }
-  if (!pseudoPreset.stats.length) {
-    return { active: realPreset.id, presets: [realPreset] };
-  }
-  for (const stat of pseudoPreset.stats) {
-    if (stat.disabled && isAugment(stat)) {
-      stat.hidden ??= "filters.hide_changeable";
-    }
-  }
-  if (item.rarity !== ItemRarity.Unique) {
-    const totals = pseudoPreset.stats.findLastIndex(
-      (stat) => stat.tag === FilterTag.Property,
-    );
-    if (totals !== -1) {
-      pseudoPreset.stats.splice(
-        totals + 1,
-        0,
-        ...createCountedStats(item, opts),
-      );
-    }
-  }
+
+  const baseItemPreset: FilterPreset = {
+    id: "filters.preset_base_item",
+    filters: createFilters(item, { ...opts, exact: true }),
+    stats: createExactStatFilters(item, item.statsByType, opts),
+  };
+
   return {
-    active: opts.realStats ? realPreset.id : pseudoPreset.id,
-    presets: [pseudoPreset, realPreset],
+    active: pseudoPreset.id,
+    presets: [pseudoPreset, baseItemPreset],
   };
 }

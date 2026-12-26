@@ -48,10 +48,6 @@ export interface ItemFilters {
   fractured?: {
     value: boolean;
   };
-  /** Find stats wherever they came from: rolled, crafted, desecrated or fractured. */
-  anySource?: {
-    disabled: boolean;
-  };
   mirrored?: {
     disabled: boolean;
   };
@@ -137,8 +133,6 @@ export interface StatFilterRoll {
 }
 
 export interface StatFilter {
-  /** The fractured, desecrated or crafted share of this stat, for when its source matters. */
-  bySource?: Array<{ tradeId: string; roll?: StatFilterRoll }>;
   tradeId: string[];
   statRef: string;
   text: string;

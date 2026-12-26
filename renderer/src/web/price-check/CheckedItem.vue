@@ -310,8 +310,6 @@ export default defineComponent({
               : widget.value.defaultCurrency,
           listingType: widget.value.listingType,
           defaultAllSelected: widget.value.defaultAllSelected,
-          anySource: widget.value.anySource,
-          realStats: widget.value.realStats,
         });
 
         if (
@@ -384,20 +382,7 @@ export default defineComponent({
     );
 
     watch(
-      () => itemFilters.value.anySource?.disabled,
-      (disabled) => {
-        if (disabled !== undefined) widget.value.anySource = !disabled;
-      },
-    );
-
-    watch(
-      () => [
-        props.item,
-        JSON.stringify([
-          itemFilters.value.trade,
-          itemFilters.value.anySource ?? null,
-        ]),
-      ],
+      () => [props.item, JSON.stringify(itemFilters.value.trade)],
       (curr, prev) => {
         const cItem = curr[0];
         const pItem = prev[0];
@@ -531,7 +516,6 @@ export default defineComponent({
       ),
       selectPreset(id: string) {
         presets.value.active = id;
-        widget.value.realStats = id === "filters.preset_base_item";
       },
       makeTradeLink() {
         return `https://${getTradeEndpoint()}/trade2/search/poe2/${itemFilters.value.trade.league}?q=${JSON.stringify(createTradeRequest(itemFilters.value, itemStats.value, props.item))}`;

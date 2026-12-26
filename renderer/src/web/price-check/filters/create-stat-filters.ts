@@ -852,8 +852,8 @@ function applyFlaskRules(filters: StatFilter[]) {
   }
 }
 
-export function applyCrossbowRules(
-  ctx: Pick<FiltersCreationContext, "item" | "filters">,
+function applyCrossbowRules(
+  ctx: FiltersCreationContext,
   isCannon: boolean,
   exact: boolean,
 ) {

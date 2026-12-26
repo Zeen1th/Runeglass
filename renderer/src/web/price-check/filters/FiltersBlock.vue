@@ -65,13 +65,6 @@
           :filter="filters.itemLevel"
           :name="t('item.item_level')"
         />
-        <filter-btn-logical
-          v-if="filters.anySource"
-          checkbox
-          :filter="filters.anySource"
-          text="filters.any_source"
-          :title="t('filters.any_source_hint')"
-        />
         <filter-btn-numeric
           v-if="filters.requires?.level && isChipShown(filters.requires.level)"
           :filter="filters.requires?.level"

@@ -32,13 +32,14 @@ other stat that matters, then press Search.
 
 - The number beside a stat is the least a match must have, by default up to 10% under the item's roll
   (Settings > Price check) and never under its tier. `≤` marks the few stats that are better low.
-- The same stat from two places is one row with one number, as on the trade site. The small text shows
-  the parts: `165% increased Physical Damage 144 + 21`. It does not matter whether a part was rolled,
-  crafted, desecrated or fractured.
+- The same stat from two affixes is one row, as the trade site counts it. The line below says what it is
+  made of: `144 prefix T1 + 21 desecrated prefix T7`. The search asks for the total, however it is made up.
 - **Hidden** holds runes and anointments, which a buyer can swap, and the socket and quality filters.
-- **Base item** searches for every stat of the item on the same base instead. That can find nothing:
-  untick those that do not matter. There, **Any source** beside the item level can be switched off, so
-  that a stat has to come from the same place as on the item. Both choices are remembered.
+- **Base item**, on items worth crafting on, searches the same base and keeps fractured and desecrated
+  stats apart.
+
+What is searched for is Exiled Exchange 2's own work and is left as it is. Runeglass only adds unticked
+rows for the damage and defence stats that the totals are made of.
 
 The graph shows the last seven days and whether the price went up or down, in the currency the price is
 shown in. Point at it to read a day. Rares have none, since no two are alike.
@@ -110,6 +111,9 @@ Tests: `npx vitest run` in `renderer`, `cargo test` in `reader`.
 
 The second line finds pictures for items that Exiled Exchange 2 has none for. They come from the
 [RePoE](https://repoe-fork.github.io/) project's site.
+
+Keep `filters/` and `trade/pathofexile-trade.ts` in `renderer/src/web/price-check` as they come. The one
+addition to the search is `explainTotals`, and `shown-stats.test.ts` checks that it changes nothing.
 
 New code lives in `reader/`, `main/src/runeglass/` and `renderer/src/web/runeglass/`, so conflicts
 should be limited to small edits elsewhere.

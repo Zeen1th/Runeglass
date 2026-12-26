@@ -13,9 +13,10 @@ worth.
 
 - **Prices the Runeshape Combinations panel**, not only items in your inventory or stash. Point at a
   row and press Ctrl + D, or press F6 to price every row at once.
-- **Searches by what matters**, such as DPS or total resistances. Tick any other stat to narrow it down,
-  or switch to **Base item** to match every stat.
-- Adds up the same stat from two places, whether it was rolled, crafted, desecrated or fractured.
+- **Searches by what matters**, such as DPS or total resistances, exactly as Exiled Exchange 2 does. Tick
+  any other stat to narrow it down.
+- Shows what a stat is made of: its prefixes and suffixes, their tiers, and which part is desecrated,
+  crafted or fractured.
 - Shows the price of one item first, then the whole stack, and the last seven days as a graph.
 - Adds items up in a running total, and follows the newest league.
 - Updates from its own settings, when you ask it to.
