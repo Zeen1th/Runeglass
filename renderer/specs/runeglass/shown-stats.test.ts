@@ -21,6 +21,28 @@ const opts = {
 const parse = (name: keyof typeof items) =>
   parseClipboard((items[name] as { rawText: string }).rawText)._unsafeUnwrap();
 
+const DARKNESS_ENTHRONED = `Item Class: Belts
+Rarity: Unique
+Darkness Enthroned
+Fine Belt
+--------
+Requires: Level 62
+--------
+Sockets: S S 
+--------
+Item Level: 80
+--------
+{ Implicit Modifier — Flask }
+Flasks gain 0.28(0.2-0.33) charges per Second
+{ Implicit Modifier — Charm }
+Has 2(1-3) Charm Slots
+--------
+{ Unique Modifier }
+100% increased effect of Socketed Augment Items
+{ Unique Modifier }
+This item gains bonuses from Socketed Items as though it was Gloves
+`;
+
 const RARES = [
   "RareItem",
   "RareWithImplicit",
@@ -76,5 +98,19 @@ describe("stats shown beside the totals", () => {
     );
     expect(damage).toHaveLength(1);
     expect(damage[0]).toMatchObject({ disabled: true, roll: { value: 251 } });
+  });
+
+  it("ticks what makes one copy of a unique dearer than another", () => {
+    const item = parseClipboard(DARKNESS_ENTHRONED)._unsafeUnwrap();
+    const { filters, stats } = createPresets(item, opts).presets[0];
+    const { query } = createTradeRequest(filters, stats, item);
+    expect(
+      query.stats[0].filters
+        .filter((f) => !f.disabled)
+        .map((f) => [f.id, f.value?.min]),
+    ).toEqual([
+      ["explicit.stat_2081918629", 100],
+      ["explicit.stat_1856590738", undefined],
+    ]);
   });
 });

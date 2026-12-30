@@ -10,7 +10,7 @@ import { sumStatsByModType } from "@/parser/modifiers";
 import { ItemCategory, ItemRarity, ParsedItem } from "@/parser";
 import type { FilterPreset } from "./interfaces";
 import { createUniquePresets, PRESET_UNIQUES } from "./create-unique-filters";
-import { explainTotals } from "@/web/runeglass/stats/shown-stats";
+import { explainTotals, tickVariants } from "@/web/runeglass/stats/shown-stats";
 import { hasCraftingValue, likelyFinishedItem } from "./common";
 
 const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V"];
@@ -78,9 +78,11 @@ export function createPresets(
     filters: createFilters(item, { ...opts, exact: false }),
     stats: initUiModFilters(item, opts),
   };
-  if (item.rarity !== ItemRarity.Unique)
+  if (item.rarity === ItemRarity.Unique) {
+    tickVariants(pseudoPreset);
+  } else {
     explainTotals(pseudoPreset, item, opts);
-
+  }
   // Apply augments if we should
   // if (
   //   (item.rarity === ItemRarity.Magic || item.rarity === ItemRarity.Rare) &&

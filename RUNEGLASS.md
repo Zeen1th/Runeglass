@@ -35,6 +35,9 @@ other stat that matters, then press Search.
 - A rolled stat and a desecrated, crafted or fractured one are separate rows, each with its slot and tier:
   144% from one prefix and 21% from a desecrated one is not the same item as a single 165%. Two rolled
   ones share a row, `103 prefix T1 + 41 prefix T1`, since the trade site cannot tell those apart.
+- Uniques that drop with different stats, such as Darkness Enthroned, search with the stats marked
+  *variant* ticked. Those set the price, and the original leaves them unticked when there are more than
+  three stats.
 - **Hidden** holds runes and anointments, which a buyer can swap, and the socket and quality filters.
 - **Base item**, on items worth crafting on, searches the same base and keeps fractured and desecrated
   stats apart.

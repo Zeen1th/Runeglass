@@ -46,6 +46,17 @@ export function explainTotals(
   }
 }
 
+/**
+ * Some uniques drop with different stats, and those decide the price: the same belt goes for next to
+ * nothing or for six divines. Exiled Exchange 2 leaves every stat unticked once there are more than
+ * three, which gives the price of the worst one.
+ */
+export function tickVariants({ stats }: FilterPreset) {
+  for (const stat of stats) {
+    if (stat.tag === FilterTag.Variant && !stat.hidden) stat.disabled = false;
+  }
+}
+
 const isAugment = ({ sources }: StatFilter) =>
   sources.length > 0 &&
   sources.every((s) => INTERNAL_AUGMENT_TYPES.has(s.modifier.info.type));
