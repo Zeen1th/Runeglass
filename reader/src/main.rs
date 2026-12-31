@@ -3,12 +3,17 @@
 //! Requests arrive on stdin as nine little-endian u32 values:
 //! `op id width height x y w h scale`. `op` 1 is followed by `width * height * 4` BGRA bytes and
 //! becomes the current frame; `op` 2 reads a region of the current frame again.
+//! `op` 3 brings `width` pictures of items in `height` bytes, each as `w h watched family` and its
+//! RGBA pixels; `op` 4 is followed by a frame like `op` 1 and looks for those items in the window of
+//! ritual rewards.
 //! Each answer is one line of JSON on stdout. The program never touches the disk, the network or
 //! any other process, and exits when stdin closes.
 
 mod image;
+mod ritual;
 
 use image::{frame_bytes, Frame, Rect};
+use ritual::{Favours, Template, CELL};
 use serde::Serialize;
 use std::io::{self, BufReader, Read, Write};
 use std::time::Instant;
@@ -21,6 +26,10 @@ use windows::Win32::System::WinRT::IBufferByteAccess;
 
 const OP_FRAME: u32 = 1;
 const OP_REGION: u32 = 2;
+const OP_PICTURES: u32 = 3;
+const OP_LOOK: u32 = 4;
+/// Far more than every item of every kind.
+const MAX_PICTURES_BYTES: u32 = 256 << 20;
 
 #[derive(Serialize)]
 struct Line {
@@ -35,6 +44,7 @@ struct Line {
 #[serde(untagged)]
 enum Answer {
     Lines { id: u32, ms: u128, lines: Vec<Line> },
+    Looked { id: u32, ms: u128, favours: Option<Favours> },
     Error { id: u32, error: String },
 }
 
@@ -62,6 +72,26 @@ fn read_request(input: &mut impl Read) -> io::Result<Request> {
         region: Rect { x: v[4], y: v[5], w: v[6], h: v[7] },
         scale: v[8],
     })
+}
+
+fn read_pictures(count: u32, bytes: &[u8]) -> Option<Vec<Template>> {
+    let mut rest = bytes;
+    let mut pictures = Vec::new();
+    for _ in 0..count {
+        let head = rest.get(..16)?;
+        let v: Vec<u32> = head
+            .chunks_exact(4)
+            .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+        if v[0] > 4 || v[1] > 4 {
+            return None;
+        }
+        let (w, h) = (v[0] as usize, v[1] as usize);
+        let end = 16 + w * h * CELL * CELL * 4;
+        pictures.push(Template::new(w, h, v[2] != 0, v[3], rest.get(16..end)?)?);
+        rest = &rest[end..];
+    }
+    rest.is_empty().then_some(pictures)
 }
 
 fn to_buffer(pixels: &[u8]) -> WinResult<IBuffer> {
@@ -122,6 +152,7 @@ fn main() -> io::Result<()> {
     let mut input = BufReader::with_capacity(1 << 20, io::stdin().lock());
     let mut output = io::stdout().lock();
     let mut frame: Option<Frame> = None;
+    let mut pictures: Vec<Template> = Vec::new();
 
     loop {
         let req = match read_request(&mut input) {
@@ -131,7 +162,21 @@ fn main() -> io::Result<()> {
         };
         let started = Instant::now();
 
-        if req.op == OP_FRAME {
+        if req.op == OP_PICTURES {
+            let mut bytes = Vec::new();
+            if req.height <= MAX_PICTURES_BYTES {
+                bytes.resize(req.height as usize, 0);
+                input.read_exact(&mut bytes)?;
+            }
+            let Some(read) = read_pictures(req.width, &bytes) else {
+                return send(&mut output, &Answer::Error { id: req.id, error: "bad-request".into() });
+            };
+            pictures = read;
+            send(&mut output, &Answer::Looked { id: req.id, ms: 0, favours: None })?;
+            continue;
+        }
+
+        if req.op == OP_FRAME || req.op == OP_LOOK {
             // After a bad size the byte stream cannot be trusted any more, so stop.
             let Some(size) = frame_bytes(req.width, req.height) else {
                 return send(&mut output, &Answer::Error { id: req.id, error: "bad-request".into() });
@@ -142,6 +187,13 @@ fn main() -> io::Result<()> {
             frame = Some(Frame { width: req.width, height: req.height, bgra });
         } else if req.op != OP_REGION {
             return send(&mut output, &Answer::Error { id: req.id, error: "bad-request".into() });
+        }
+
+        if req.op == OP_LOOK {
+            let favours = frame.as_ref().and_then(|f| ritual::look(f, &pictures));
+            let ms = started.elapsed().as_millis();
+            send(&mut output, &Answer::Looked { id: req.id, ms, favours })?;
+            continue;
         }
 
         let answer = match (&engine, &frame) {

@@ -17,6 +17,7 @@ import { HttpProxy } from "./proxy";
 import { installExtension, VUEJS_DEVTOOLS } from "electron-devtools-installer";
 import { FileWriter } from "./host-files/FileWriter";
 import { PanelScanner } from "./runeglass/PanelScanner";
+import { RitualWatch } from "./runeglass/RitualWatch";
 import { MarketStore } from "./runeglass/MarketStore";
 import { StartupEntry } from "./runeglass/startup";
 import { isEe2Running } from "./runeglass/importSettings";
@@ -116,6 +117,8 @@ let tray: AppTray;
           eventPipe,
         );
         const scanner = new PanelScanner(eventPipe, logger, poeWindow);
+        // eslint-disable-next-line no-new
+        new RitualWatch(eventPipe, logger, poeWindow);
         shortcuts.onNoItem = (press) => {
           scanner.readRow(press);
         };

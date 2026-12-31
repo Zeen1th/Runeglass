@@ -105,7 +105,8 @@ export type IpcEvent =
   | IpcUserAction
   | IpcWriteToFile
   | IpcReparseLog
-  | IpcPanelEvent;
+  | IpcPanelEvent
+  | IpcRitualEvent;
 
 export type IpcEventPayload<
   Name extends IpcEvent["name"],
@@ -267,6 +268,56 @@ type IpcPanelEvent =
   | Event<"MAIN->CLIENT::row-error", { code: PanelErrorCode }>
   | Event<"CLIENT->MAIN::focus-overlay">
   | Event<"MAIN->CLIENT::panel-market", { contents: string | null }>;
+
+/** A picture for the reader, 28 pixels to an inventory cell. */
+export interface RitualPicture {
+  /** In inventory cells */
+  w: number;
+  h: number;
+  /** Pictures of look-alikes are only there to be compared with. */
+  watched: boolean;
+  /** Items that may be mistaken for each other share a number. */
+  family: number;
+  /** Base64 */
+  rgba: string;
+}
+
+export interface RitualFind {
+  /** Index of the picture */
+  item: number;
+  column: number;
+  row: number;
+  /** False when a look-alike fits nearly as well */
+  sure: boolean;
+}
+
+/** The window of ritual rewards, in pixels of the game window. */
+export interface RitualFavours {
+  /** Top left of its grid */
+  x: number;
+  y: number;
+  /** Size of a cell */
+  cell: number;
+  finds: RitualFind[];
+}
+
+type IpcRitualEvent =
+  /** No pictures switches the watch off. */
+  | Event<
+      "CLIENT->MAIN::ritual-watch",
+      { listId: number; pictures: RitualPicture[] }
+    >
+  | Event<
+      "MAIN->CLIENT::ritual-seen",
+      {
+        listId: number;
+        width: number;
+        height: number;
+        /** `null` once the window is closed */
+        favours: RitualFavours | null;
+      }
+    >
+  | Event<"MAIN->CLIENT::ritual-stopped", { code: PanelErrorCode }>;
 
 type IpcGameLog = Event<
   "MAIN->CLIENT::game-log",

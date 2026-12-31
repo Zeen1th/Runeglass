@@ -1,9 +1,22 @@
 import { spawn, type ChildProcess } from "child_process";
-import type { PanelErrorCode, PanelLine, PanelRect } from "../../../ipc/types";
+import type {
+  PanelErrorCode,
+  PanelLine,
+  PanelRect,
+  RitualFavours,
+} from "../../../ipc/types";
 
 const REPLY_TIMEOUT = 2000;
 const OP_FRAME = 1;
 const OP_REGION = 2;
+const OP_PICTURES = 3;
+const OP_LOOK = 4;
+
+interface Picture {
+  width: number;
+  height: number;
+  data: Uint8Array;
+}
 
 export class ReaderError extends Error {
   constructor(
@@ -17,12 +30,13 @@ export class ReaderError extends Error {
 interface Reply {
   id: number;
   lines?: PanelLine[];
+  favours?: RitualFavours | null;
   error?: string;
 }
 
 interface Pending {
   id: number;
-  resolve: (lines: PanelLine[]) => void;
+  resolve: (reply: Reply) => void;
   reject: (error: ReaderError) => void;
   timer: NodeJS.Timeout;
 }
@@ -36,6 +50,8 @@ export class ReaderProcess {
   private pending?: Pending;
   private output = "";
   private lastId = 0;
+  /** Goes up whenever the program starts afresh, without the pictures it was given. */
+  starts = 0;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -49,28 +65,41 @@ export class ReaderProcess {
   }
 
   async read(
-    frame: { width: number; height: number; data: Uint8Array },
+    frame: Picture,
     scale: number,
     { x, y, w, h }: PanelRect = { x: 0, y: 0, w: frame.width, h: frame.height },
   ): Promise<PanelLine[]> {
-    const { width, height, data } = frame;
-    if (data.byteLength !== width * height * 4) {
-      return await Promise.reject(new ReaderError("failed", "unexpected frame size"));
-    }
-    return await this.ask(
-      OP_FRAME,
-      [width, height, x, y, w, h, scale],
-      data,
-    );
+    const reply = await this.askAbout(OP_FRAME, frame, [x, y, w, h, scale]);
+    return reply.lines ?? [];
   }
 
   /** Reads part of the last frame again. */
   async reread({ x, y, w, h }: PanelRect, scale: number): Promise<PanelLine[]> {
-    return await this.ask(OP_REGION, [0, 0, x, y, w, h, scale]);
+    const reply = await this.ask(OP_REGION, [0, 0, x, y, w, h, scale]);
+    return reply.lines ?? [];
+  }
+
+  /** The items to look for, each as `w h watched family` and its pixels. */
+  async usePictures(count: number, data: Uint8Array) {
+    await this.ask(OP_PICTURES, [count, data.byteLength, 0, 0, 0, 0, 0], data);
+  }
+
+  /** Looks for those items in the window of ritual rewards. `null` when it is not open. */
+  async look(frame: Picture): Promise<RitualFavours | null> {
+    const reply = await this.askAbout(OP_LOOK, frame, [0, 0, 0, 0, 0]);
+    return reply.favours ?? null;
   }
 
   dispose() {
     this.stop(new ReaderError("failed", "stopped"));
+  }
+
+  private async askAbout(op: number, frame: Picture, values: number[]) {
+    const { width, height, data } = frame;
+    if (data.byteLength !== width * height * 4) {
+      throw new ReaderError("failed", "unexpected frame size");
+    }
+    return await this.ask(op, [width, height, ...values], data);
   }
 
   /** One request at a time: a new scan can start while a cancelled one is still being read. */
@@ -81,7 +110,7 @@ export class ReaderProcess {
   }
 
   private async send(op: number, values: number[], data?: Uint8Array) {
-    return await new Promise<PanelLine[]>((resolve, reject) => {
+    return await new Promise<Reply>((resolve, reject) => {
       const child = this.start();
       const id = ++this.lastId;
       this.pending = {
@@ -107,6 +136,7 @@ export class ReaderProcess {
       windowsHide: true,
     });
     this.child = child;
+    this.starts += 1;
     this.output = "";
     // Events of a program that was already replaced must not touch the new one.
     const fail = (error: ReaderError) => {
@@ -143,8 +173,8 @@ export class ReaderProcess {
       const { resolve, reject, timer } = this.pending;
       clearTimeout(timer);
       this.pending = undefined;
-      if (reply.lines) {
-        resolve(reply.lines);
+      if (!reply.error) {
+        resolve(reply);
       } else {
         reject(
           new ReaderError(

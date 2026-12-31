@@ -58,6 +58,17 @@ items. Click a picture in it to take that item out.
 
 Exiled Exchange 2's other tools are hidden until Settings > General > Show extra tools is on.
 
+## Ritual alert
+
+Settings > Ritual alert watches the Favours window of rituals for items you choose. It is off until you
+switch it on, and starts with Headhunter, Mageblood and Omen of Sinistral Erasure. Any unique or omen can
+be added by name.
+
+When one of them is offered, also after a reroll, it gets a gold frame, its price is shown beside the
+window and a soft bell sounds once. A dashed frame with "Maybe" means a similar item fits nearly as well.
+
+The suggested items are ones poe2wiki.net lists as ritual rewards or as uniques that drop anywhere.
+
 ## Installing it
 
 Run `Runeglass-Setup-<version>.exe`. It needs no administrator rights and works on Windows 10 and 11.
@@ -86,6 +97,9 @@ that is already open.
 It reads no game memory and changes no game files. F6 takes one picture of the game window, as a
 screenshot tool would, reads the text with Windows' own text recognition and sends no input. Pictures
 stay in memory and are never saved or sent.
+
+The ritual alert does the same about once a second while the game is in front, and compares the picture
+with the items' own pictures. It takes none while it is switched off, and it never presses anything.
 
 Ctrl + D works as in Exiled Exchange 2, which presses the game's own copy-item keys for you. When the
 game has no item to copy, it takes one picture as F6 does and reads the row at the mouse.

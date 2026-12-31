@@ -1,14 +1,13 @@
-import path from "path";
 import { app, screen } from "electron";
 import { uIOhook, UiohookKey } from "uiohook-napi";
 import { ReaderError, ReaderProcess } from "./ReaderProcess";
+import { readerPath } from "./readerPath";
 import type { Logger } from "../RemoteLogger";
 import type { ServerEvents } from "../server";
 import type { GameWindow } from "../windowing/GameWindow";
 import type { PanelLine } from "../../../ipc/types";
 import type { ItemKeyPress } from "../shortcuts/Shortcuts";
 
-const READER = "runeglass-reader.exe";
 /** How far around the mouse a row is looked for, as fractions of the window's height. */
 const REACH = { x: 0.42, y: 0.16 };
 
@@ -17,11 +16,7 @@ const REACH = { x: 0.42, y: 0.16 };
  * to the game, and the picture only ever exists in memory.
  */
 export class PanelScanner {
-  private reader = new ReaderProcess(
-    app.isPackaged
-      ? path.join(process.resourcesPath, READER)
-      : path.join(app.getAppPath(), "../reader/target/release", READER),
-  );
+  private reader = new ReaderProcess(readerPath());
 
   private watching = false;
 

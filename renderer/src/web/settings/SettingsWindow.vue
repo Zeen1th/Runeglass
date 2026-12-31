@@ -147,6 +147,7 @@ import SettingsItemSearch from "../item-search/settings-item-search.vue";
 import SettingsLeveling from "../leveling/settings-leveling.vue";
 import SettingsLibrary from "../library/settings-library.vue";
 import SettingsPanelPrices from "../runeglass/settings-panel-prices.vue";
+import SettingsRitualAlert from "../runeglass/ritual/settings-ritual-alert.vue";
 import { disableWidget, enableWidget, findWidget } from "./utils";
 
 function shuffle<T>(array: T[]): T[] {
@@ -361,7 +362,7 @@ function menuByType(type?: string, extraTools?: boolean) {
       return [[SettingsLibrary]];
     default:
       return [
-        [SettingsPricecheck, SettingsPanelPrices],
+        [SettingsPricecheck, SettingsPanelPrices, SettingsRitualAlert],
         [SettingsHotkeys, SettingsChat],
         ...(extraTools
           ? [[SettingsMaps, SettingsItemcheck, SettingsLeveling]]

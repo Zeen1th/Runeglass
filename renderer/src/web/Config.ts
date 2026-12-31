@@ -13,6 +13,7 @@ import {
   PANEL_PRICES,
   type PanelPricesWidget,
 } from "./runeglass/widget";
+import { ensureRitualAlert } from "./runeglass/ritual/widget";
 
 const _config = shallowRef<Config | null>(null);
 let _lastSavedConfig: Config | null = null;
@@ -90,7 +91,7 @@ export async function initConfig() {
     // )
   }
 
-  updateConfig(ensurePanelPrices(upgradeConfig(config)));
+  updateConfig(ensureRitualAlert(ensurePanelPrices(upgradeConfig(config))));
 }
 
 export function poeWebApi() {

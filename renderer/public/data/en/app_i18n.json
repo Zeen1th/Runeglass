@@ -357,6 +357,26 @@
       "failed": "The screen could not be read. Press {0} to try again."
     }
   },
+  "ritual_alert": {
+    "name": "Ritual alert",
+    "enable": "Watch ritual favours for these items",
+    "how": "While you play, the game is looked at about once a second. When the Favours window shows one of these items, it gets a gold frame with its name and price. Pictures of the game are never saved or sent, and nothing is pressed for you.",
+    "sound": "Play a sound",
+    "try_sound": "Hear it",
+    "watching": "Watching for",
+    "nothing": "Nothing yet. Add an item below.",
+    "add_title": "Add an item",
+    "search": "Search uniques and omens…",
+    "suggested": "Valuable items that rituals can offer:",
+    "keep_typing": "Keep typing…",
+    "not_found": "No unique or omen has that name.",
+    "not_all": "Some uniques never appear in rituals, and not all of those are marked.",
+    "elsewhere": "Not offered by rituals",
+    "add": "Watch for {0}",
+    "remove": "Stop watching for {0}",
+    "maybe": "Maybe, check it",
+    "stopped": "The ritual alert has stopped because the screen could not be read. Restart the app to try again."
+  },
   "notepad": {
     "name": "Notepad",
     "placeholder": "Type your notes here…",

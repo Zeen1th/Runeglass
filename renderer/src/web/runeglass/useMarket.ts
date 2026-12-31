@@ -1,4 +1,5 @@
-import { onUnmounted, shallowRef, watch } from "vue";
+import { shallowRef, watch } from "vue";
+import { createGlobalState } from "@vueuse/core";
 import { useLeagues } from "@/web/background/Leagues";
 import { Host } from "@/web/background/IPC";
 import { usePoeninja } from "@/web/background/Prices";
@@ -20,8 +21,8 @@ async function getJson(url: string): Promise<unknown> {
   return await response.json();
 }
 
-/** Keeps the prices for the panel up to date while the game is being played. */
-export function useMarket() {
+/** Keeps the prices up to date while the game is being played, once for everything that shows them. */
+export const useMarket = createGlobalState(() => {
   const { selectedId } = useLeagues();
   const { feed, isLoading, queuePricesFetch } = usePoeninja();
   const market = shallowRef<MarketSnapshot | null>(null);
@@ -67,7 +68,7 @@ export function useMarket() {
     if (!isLoading.value) queuePricesFetch();
   }
 
-  const saved = Host.onEvent("MAIN->CLIENT::panel-market", ({ contents }) => {
+  Host.onEvent("MAIN->CLIENT::panel-market", ({ contents }) => {
     if (market.value || !selectedId.value) return;
     market.value = parseSavedMarket(contents, selectedId.value);
   });
@@ -88,7 +89,7 @@ export function useMarket() {
   watch(feed, () => {
     if (currentFeed()) refresh();
   });
-  const backup = setInterval(() => {
+  setInterval(() => {
     const now = Date.now();
     if (
       isStale() &&
@@ -100,9 +101,5 @@ export function useMarket() {
     }
   }, FEED_PATIENCE);
 
-  onUnmounted(() => {
-    saved.abort();
-    clearInterval(backup);
-  });
   return { market, touch };
-}
+});
